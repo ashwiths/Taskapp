@@ -41,6 +41,7 @@ pub fn run() {
       window_manager::get_active_sessions,
       window_manager::open_picker_popup,
       window_manager::close_picker_popup,
+      window_manager::open_incognito,
       shortcut::create_app_shortcut
     ])
     .setup(|app| {

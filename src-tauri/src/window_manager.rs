@@ -99,3 +99,52 @@ pub fn close_picker_popup(app: AppHandle) {
         let _ = win.close();
     }
 }
+
+#[tauri::command]
+pub fn open_incognito(url: String) -> Result<(), String> {
+    let target_url = if !url.starts_with("http://") && !url.starts_with("https://") {
+        format!("https://{}", url)
+    } else {
+        url
+    };
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::process::Command;
+
+        // Priority 1: Launch Chrome in Incognito mode
+        let chrome_res = Command::new("cmd")
+            .args(["/C", "start", "chrome", "--incognito", &target_url])
+            .status();
+
+        if let Ok(status) = chrome_res {
+            if status.success() {
+                return Ok(());
+            }
+        }
+
+        // Priority 2: Launch Microsoft Edge in InPrivate mode (default on Windows 10/11)
+        let edge_res = Command::new("cmd")
+            .args(["/C", "start", "msedge", "-inprivate", &target_url])
+            .status();
+
+        if let Ok(status) = edge_res {
+            if status.success() {
+                return Ok(());
+            }
+        }
+
+        // Priority 3: Default browser fallback
+        Command::new("cmd")
+            .args(["/C", "start", &target_url])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = std::process::Command::new("open").arg(&target_url).spawn();
+    }
+
+    Ok(())
+}

@@ -1,13 +1,99 @@
 import { useState, useEffect } from 'react';
 import StudioHero from './pages/StudioHero';
-import { Layers, Plus, ExternalLink, ShieldCheck, MonitorCheck, Sparkles, CheckCircle2 } from 'lucide-react';
+import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
+import {
+  Plus,
+  ExternalLink,
+  ShieldCheck,
+  MonitorCheck,
+  Sparkles,
+  CheckCircle2,
+  Trash2,
+  Pin
+} from 'lucide-react';
 import taskappGlassCard from './assets/taskapp_glass_card.jpg';
 
+// Storage data model aligning with Rust backend (src-tauri/src/storage.rs)
+export interface AccountProfile {
+  id: string;
+  label: string;
+  color: string;
+  custom_url?: string;
+}
+
+export interface WebAppConfig {
+  id: string;
+  name: string;
+  base_url: string;
+  icon_path?: string;
+  launch_mode?: 'ask_every_time' | 'default_profile';
+  default_profile_id?: string;
+  profiles: AccountProfile[];
+}
+
+const DEFAULT_APPS: WebAppConfig[] = [
+  {
+    id: 'app_gmail',
+    name: 'Gmail',
+    base_url: 'https://mail.google.com',
+    launch_mode: 'ask_every_time',
+    profiles: [
+      { id: 'prof_personal', label: 'personal.user@gmail.com', color: '#3B82F6' },
+      { id: 'prof_work', label: 'work.corp@gmail.com', color: '#10B981' },
+    ],
+  },
+  {
+    id: 'app_whatsapp',
+    name: 'WhatsApp Web',
+    base_url: 'https://web.whatsapp.com',
+    launch_mode: 'ask_every_time',
+    profiles: [
+      { id: 'prof_wa_personal', label: 'Personal Number (+1 555-0192)', color: '#10B981' },
+      { id: 'prof_wa_biz', label: 'Business Hotline (+1 555-0841)', color: '#F59E0B' },
+    ],
+  },
+];
+
+// Helper to safely invoke Tauri commands (works both in native desktop and browser preview)
+async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
+  try {
+    const { invoke } = await import('@tauri-apps/api/core');
+    return await invoke<T>(cmd, args);
+  } catch (err) {
+    console.debug(`[Tauri invoke skipped in web preview]: ${cmd}`, err);
+    return null;
+  }
+}
+
 export function App() {
+  const [activeView, setActiveView] = useState<'studio' | 'create'>('studio');
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
 
+  // App Store List
+  const [apps, setApps] = useState<WebAppConfig[]>(() => {
+    const cached = localStorage.getItem('taskapp_store');
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch {
+        // fallback
+      }
+    }
+    return DEFAULT_APPS;
+  });
+
+  // Pin notification feedback
+  const [pinNotice, setPinNotice] = useState<string | null>(null);
+
+  // Load from backend config if running inside native Tauri
   useEffect(() => {
+    safeInvoke<{ apps: WebAppConfig[] }>('load_config').then((res) => {
+      if (res && res.apps && res.apps.length > 0) {
+        setApps(res.apps);
+      }
+    });
+
     // Detect if this window is an account picker popup (/popup?app=xxx)
     const params = new URLSearchParams(window.location.search);
     const appParam = params.get('app');
@@ -17,6 +103,13 @@ export function App() {
     }
   }, []);
 
+  // Sync to local storage & backend
+  const persistApps = (updatedApps: WebAppConfig[]) => {
+    setApps(updatedApps);
+    localStorage.setItem('taskapp_store', JSON.stringify(updatedApps));
+    safeInvoke('save_config', { store: { apps: updatedApps } });
+  };
+
   const scrollToStudio = () => {
     const el = document.getElementById('studio-section');
     if (el) {
@@ -24,33 +117,154 @@ export function App() {
     }
   };
 
-  // If launched as the compact frameless account picker popup
+  // Handle saving newly created app from CreateAppScreen
+  const handleSaveNewApp = async (payload: NewAppPayload) => {
+    const newConfig: WebAppConfig = {
+      id: payload.id,
+      name: payload.name,
+      base_url: payload.baseUrl,
+      icon_path: payload.iconPath,
+      launch_mode: payload.launchMode,
+      default_profile_id: payload.defaultProfileId,
+      profiles: payload.profiles.map((p) => ({
+        id: p.id,
+        label: p.label,
+        color: p.color,
+      })),
+    };
+
+    const nextApps = [...apps, newConfig];
+    persistApps(nextApps);
+    setActiveView('studio');
+
+    // If user requested to pin to taskbar, automatically generate .lnk shortcut
+    if (payload.pinToTaskbar) {
+      const res = await safeInvoke<string>('create_app_shortcut', {
+        appId: newConfig.id,
+        appName: newConfig.name,
+        iconPath: newConfig.icon_path || null,
+      });
+
+      if (res) {
+        setPinNotice(`Created ${newConfig.name}.lnk on Desktop! Right-click -> 'Pin to taskbar'`);
+      } else {
+        setPinNotice(`Generated Desktop shortcut for ${newConfig.name}! Pin it from your Desktop.`);
+      }
+      setTimeout(() => setPinNotice(null), 5000);
+    } else {
+      setPinNotice(`Saved ${newConfig.name} to Studio Dashboard!`);
+      setTimeout(() => setPinNotice(null), 3500);
+    }
+
+    // Smooth scroll down to view the new app
+    setTimeout(() => {
+      scrollToStudio();
+    }, 150);
+  };
+
+  // Delete App
+  const handleDeleteApp = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextApps = apps.filter((a) => a.id !== id);
+    persistApps(nextApps);
+  };
+
+  // Pin to taskbar (Generate Windows .lnk shortcut)
+  const handlePinShortcut = async (app: WebAppConfig, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const res = await safeInvoke<string>('create_app_shortcut', {
+      appId: app.id,
+      appName: app.name,
+      iconPath: app.icon_path || null,
+    });
+
+    if (res) {
+      setPinNotice(`Shortcut created on Desktop: ${app.name}.lnk! Right-click -> 'Pin to taskbar'`);
+    } else {
+      setPinNotice(`Shortcut generated for ${app.name}! (In desktop mode, places ${app.name}.lnk on Desktop)`);
+    }
+
+    setTimeout(() => setPinNotice(null), 5000);
+  };
+
+  // Launch profile in WebView2
+  const handleLaunchProfile = async (app: WebAppConfig, profile: AccountProfile, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await safeInvoke('launch_profile', {
+      appId: app.id,
+      appName: app.name,
+      profileId: profile.id,
+      profileLabel: profile.label,
+      url: profile.custom_url || app.base_url,
+    });
+  };
+
+  // If launched as the compact frameless account picker popup (/popup?app=xxx)
   if (isPopup) {
+    const targetApp = apps.find((a) => a.id === popupAppId) || apps[0];
     return (
-      <div className="w-full h-screen bg-[#070B14]/95 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none overflow-hidden">
+      <div className="w-full h-screen bg-[#070B14]/95 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none overflow-hidden justify-between">
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
           <div>
-            <h2 className="text-xs font-semibold tracking-wider uppercase text-slate-400">Select Account</h2>
-            <p className="text-sm font-medium text-white">{popupAppId || 'Web App'}</p>
+            <h2 className="text-[10px] font-semibold tracking-wider uppercase text-blue-400">Select Account</h2>
+            <p className="text-sm font-medium text-white">{targetApp?.name || popupAppId || 'Web App'}</p>
           </div>
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
         </div>
-        <div className="flex-1 flex flex-col justify-center items-center text-center p-4">
-          <Layers className="w-8 h-8 text-blue-400/80 mb-2" />
-          <p className="text-xs text-slate-400">Loading profile sessions...</p>
+
+        <div className="flex-1 flex flex-col space-y-2 py-3 overflow-y-auto">
+          {targetApp?.profiles.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={(e) => handleLaunchProfile(targetApp, p, e)}
+              className="w-full p-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-between transition-all cursor-pointer text-left group"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+                <span className="text-xs font-medium text-slate-200 group-hover:text-white truncate max-w-[170px]">
+                  {p.label}
+                </span>
+              </div>
+              <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-blue-400 transition-colors" />
+            </button>
+          ))}
+        </div>
+
+        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-500">
+          <span>Isolated WebView2</span>
+          <span>Click outside to close</span>
         </div>
       </div>
     );
   }
 
-  // Primary Main Window View: StudioHero at the top
+  // If user is currently in the App Builder Screen
+  if (activeView === 'create') {
+    return (
+      <CreateAppScreen
+        onBack={() => setActiveView('studio')}
+        onSave={handleSaveNewApp}
+      />
+    );
+  }
+
+  // Primary Main Window View: StudioHero at the top + Interactive App Studio below
   return (
     <div className="w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col selection:bg-blue-500/30 selection:text-white">
+      {/* Toast Notice for Pinned Shortcuts */}
+      {pinNotice && (
+        <div className="fixed top-5 right-5 z-50 bg-blue-950/90 border border-blue-400/40 text-blue-200 px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md text-xs flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+          <Pin className="w-4 h-4 text-blue-400 shrink-0" />
+          <span>{pinNotice}</span>
+        </div>
+      )}
+
       {/* 1. High-End Studio Hero Landing Screen with 3D Fluid Wave */}
       <StudioHero
         onExploreClick={scrollToStudio}
         onDashboardClick={scrollToStudio}
-        onCreateAppClick={scrollToStudio}
+        onCreateAppClick={() => setActiveView('create')}
       />
 
       {/* 2. Visual Theme & Interactive App Studio Section */}
@@ -72,6 +286,7 @@ export function App() {
             </div>
             <button
               type="button"
+              onClick={() => setActiveView('create')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-200 text-xs font-medium tracking-wide transition-all duration-300 border border-blue-500/30 shadow-lg shadow-black/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
@@ -121,112 +336,103 @@ export function App() {
 
           {/* Quick Preview Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Seed App Card: Gmail */}
-            <div className="group relative p-6 rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-blue-500/40 transition-all duration-500 flex flex-col justify-between space-y-6">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-red-500/20 via-red-500/10 to-transparent border border-red-500/30 flex items-center justify-center text-red-400 font-semibold text-lg">
-                    M
+            {/* Dynamic Configured App Cards */}
+            {apps.map((app) => (
+              <div
+                key={app.id}
+                className="group relative p-6 rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-blue-500/40 transition-all duration-500 flex flex-col justify-between space-y-6"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3.5">
+                    {/* App Icon */}
+                    {app.icon_path ? (
+                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/15 shadow-md">
+                        <img src={app.icon_path} alt={app.name} className="w-full h-full object-cover" />
+                      </div>
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600/20 via-sky-500/10 to-transparent border border-blue-500/30 flex items-center justify-center text-blue-400 font-semibold text-lg">
+                        {app.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+
+                    <div>
+                      <h3 className="text-base font-medium text-white group-hover:text-blue-200 transition-colors">
+                        {app.name}
+                      </h3>
+                      <p className="text-xs text-slate-400 font-light truncate max-w-[180px]">
+                        {app.base_url.replace(/^https?:\/\//, '')}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-base font-medium text-white group-hover:text-blue-200 transition-colors">
-                      Gmail
-                    </h3>
-                    <p className="text-xs text-slate-400 font-light truncate max-w-[180px]">
-                      mail.google.com
-                    </p>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
+                      {app.profiles.length} {app.profiles.length === 1 ? 'Profile' : 'Profiles'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteApp(app.id, e)}
+                      title="Delete app"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
-                  2 Profiles
-                </span>
-              </div>
 
-              {/* Profiles list */}
-              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                <div className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#3B82F6] shadow-sm shadow-blue-500/50" />
-                    <span className="font-medium text-slate-200">Personal</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-blue-400/80 bg-blue-500/10 px-1.5 py-0.5 rounded">#3B82F6</span>
+                {/* Profiles list */}
+                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                  {app.profiles.map((p) => (
+                    <div
+                      key={p.id}
+                      onClick={(e) => handleLaunchProfile(app, p, e)}
+                      title={`Click to launch ${p.label}`}
+                      className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.04] hover:border-white/10 transition-colors cursor-pointer group/prof"
+                    >
+                      <div className="flex items-center gap-2.5 truncate max-w-[200px]">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                          style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}60` }}
+                        />
+                        <span className="font-medium text-slate-200 group-hover/prof:text-white truncate">
+                          {p.label}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono opacity-60 group-hover/prof:opacity-100 text-blue-400 flex items-center gap-1">
+                        <span>Launch</span>
+                        <ExternalLink className="w-2.5 h-2.5" />
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] shadow-sm shadow-emerald-500/50" />
-                    <span className="font-medium text-slate-200">Work</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-emerald-400/80 bg-emerald-500/10 px-1.5 py-0.5 rounded">#10B981</span>
-                </div>
-              </div>
 
-              {/* Card Footer Actions */}
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                  <MonitorCheck className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Pinned Shortcut Ready</span>
-                </span>
-                <span className="text-xs text-blue-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 font-medium">
-                  <span>Open Studio</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
+                {/* Card Footer Actions */}
+                <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
+                  <button
+                    type="button"
+                    onClick={(e) => handlePinShortcut(app, e)}
+                    className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer group/pin"
+                    title="Generate Windows .lnk shortcut on Desktop to pin to taskbar"
+                  >
+                    <Pin className="w-3.5 h-3.5 text-blue-400 group-hover/pin:scale-110 transition-transform" />
+                    <span className="text-[11px]">Pin to Taskbar</span>
+                  </button>
 
-            {/* Seed App Card: WhatsApp Web */}
-            <div className="group relative p-6 rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-emerald-500/40 transition-all duration-500 flex flex-col justify-between space-y-6">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-semibold text-lg">
-                    W
-                  </div>
-                  <div>
-                    <h3 className="text-base font-medium text-white group-hover:text-emerald-200 transition-colors">
-                      WhatsApp Web
-                    </h3>
-                    <p className="text-xs text-slate-400 font-light truncate max-w-[180px]">
-                      web.whatsapp.com
-                    </p>
-                  </div>
-                </div>
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
-                  2 Profiles
-                </span>
-              </div>
-
-              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                <div className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] shadow-sm shadow-emerald-500/50" />
-                    <span className="font-medium text-slate-200">Personal Number</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-emerald-400/80 bg-emerald-500/10 px-1.5 py-0.5 rounded">#10B981</span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B] shadow-sm shadow-amber-500/50" />
-                    <span className="font-medium text-slate-200">Business Hotline</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-amber-400/80 bg-amber-500/10 px-1.5 py-0.5 rounded">#F59E0B</span>
+                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <MonitorCheck className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{app.launch_mode === 'default_profile' ? 'Direct Launch' : 'Picker Popup'}</span>
+                  </span>
                 </div>
               </div>
+            ))}
 
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-slate-400 flex items-center gap-1.5">
-                  <MonitorCheck className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Pinned Shortcut Ready</span>
-                </span>
-                <span className="text-xs text-emerald-400 group-hover:translate-x-1 transition-transform flex items-center gap-1 font-medium">
-                  <span>Open Studio</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </span>
-              </div>
-            </div>
-
-            {/* Empty State / Add Card */}
-            <div className="group relative p-6 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] border border-dashed border-white/15 hover:border-blue-400/40 transition-all duration-300 flex flex-col items-center justify-center text-center space-y-3 cursor-pointer min-h-[220px]">
-              <div className="w-12 h-12 rounded-full bg-white/[0.05] group-hover:bg-blue-500/20 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors">
-                <Plus className="w-6 h-6" />
+            {/* Empty State / Add Card (Matches user reference image) */}
+            <div
+              onClick={() => setActiveView('create')}
+              className="group relative p-6 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] border border-dashed border-white/15 hover:border-blue-400/50 transition-all duration-300 flex flex-col items-center justify-center text-center space-y-3 cursor-pointer min-h-[240px] hover:scale-[1.01]"
+            >
+              <div className="w-12 h-12 rounded-full bg-white/[0.05] group-hover:bg-blue-500/20 border border-white/10 group-hover:border-blue-400/40 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors shadow-inner">
+                <Plus className="w-6 h-6 transition-transform group-hover:rotate-90 duration-300" />
               </div>
               <div>
                 <p className="text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
