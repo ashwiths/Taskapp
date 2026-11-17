@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import { LayoutGrid, ArrowDown } from 'lucide-react';
@@ -86,84 +87,84 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
         </div>
       </motion.header>
 
-          {/* --- Main Hero Content Area (Clean Separation, No Overlap Bug) --- */}
-          <div className="relative z-20 w-full flex-1 flex flex-col justify-center my-auto py-4">
-            <div className="flex flex-col space-y-2 sm:space-y-3 lg:space-y-4">
-              {/* Line 1: BUILDING YOUR */}
-              <motion.div
-                initial={{ opacity: 0, y: 22 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-visible"
-              >
-                <h2
-                  className="font-serif-luxury font-normal tracking-[-0.015em] text-[#F7F5EE] leading-[1.04] whitespace-nowrap select-text drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
-                  style={{ fontSize: 'clamp(2.4rem, 5.8vw, 6.5rem)' }}
-                >
-                  BUILDING YOUR
-                </h2>
-              </motion.div>
-
-              {/* Line 2: DAILY WORKSPACE */}
-              <motion.div
-                initial={{ opacity: 0, y: 22 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-visible"
-              >
-                <h2
-                  className="font-serif-luxury font-normal tracking-[-0.015em] text-[#F7F5EE] leading-[1.04] whitespace-nowrap select-text drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
-                  style={{ fontSize: 'clamp(2.4rem, 5.8vw, 6.5rem)' }}
-                >
-                  DAILY WORKSPACE
-                </h2>
-              </motion.div>
-
-              {/* Line 3: seamlessly across accounts (Offset italic serif signature) */}
-              <motion.div
-                initial={{ opacity: 0, y: 22, x: 20 }}
-                animate={{ opacity: 1, y: 0, x: 0 }}
-                transition={{ duration: 1, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
-                className="pl-6 sm:pl-16 md:pl-28 lg:pl-40 xl:pl-52 pt-1 sm:pt-2"
-              >
-                <p
-                  className="font-editorial-italic font-light text-[#EFECE4] tracking-normal leading-[1.05] whitespace-nowrap select-text drop-shadow-[0_4px_24px_rgba(255,255,255,0.08)]"
-                  style={{ fontSize: 'clamp(1.9rem, 4.6vw, 5.25rem)' }}
-                >
-                  seamlessly across accounts
-                </p>
-              </motion.div>
-            </div>
-          </div>
-
-          {/* --- Bottom Information & Action Bar (Anchored at Bottom of Viewport) --- */}
-          <motion.footer
-            initial={{ opacity: 0, y: 15 }}
+      {/* --- Main Hero Content Area (Clean Separation, No Overlap Bug) --- */}
+      <div className="relative z-20 w-full flex-1 flex flex-col justify-center my-auto py-4">
+        <div className="flex flex-col space-y-2 sm:space-y-3 lg:space-y-4">
+          {/* Line 1: BUILDING YOUR */}
+          <motion.div
+            initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-30 w-full flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pt-2"
+            transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-visible"
           >
-            {/* Left Description (Matches bottom-left text from reference) */}
-            <div className="max-w-xs sm:max-w-md">
-              <p className="text-xs sm:text-[13px]/relaxed text-slate-400 font-light tracking-wide">
-                Universal launcher for multiple Web & desktop apps. Customize, isolate sessions, and pin them directly to your Windows taskbar.
-              </p>
-            </div>
+            <h2
+              className="font-serif-luxury font-normal tracking-[-0.015em] text-[#F7F5EE] leading-[1.04] whitespace-nowrap select-text drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
+              style={{ fontSize: 'clamp(2.4rem, 5.8vw, 6.5rem)' }}
+            >
+              BUILDING YOUR
+            </h2>
+          </motion.div>
 
-            {/* Right Exploration Hint */}
-            <div className="flex items-center">
-              <button
-                type="button"
-                onClick={onExploreClick}
-                className="group flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 hover:border-white/30 bg-white/[0.03] hover:bg-white/[0.08] text-xs font-light tracking-wider text-slate-300 hover:text-white transition-all duration-300 cursor-pointer backdrop-blur-sm"
-              >
-                <span>Explore Studio</span>
-                <ArrowDown className="w-3.5 h-3.5 opacity-60 group-hover:translate-y-0.5 transition-transform duration-300" />
-              </button>
-            </div>
-          </motion.footer>
-        </section>
-        );
+          {/* Line 2: DAILY WORKSPACE */}
+          <motion.div
+            initial={{ opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="overflow-visible"
+          >
+            <h2
+              className="font-serif-luxury font-normal tracking-[-0.015em] text-[#F7F5EE] leading-[1.04] whitespace-nowrap select-text drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
+              style={{ fontSize: 'clamp(2.4rem, 5.8vw, 6.5rem)' }}
+            >
+              DAILY WORKSPACE
+            </h2>
+          </motion.div>
+
+          {/* Line 3: seamlessly across accounts (Offset italic serif signature) */}
+          <motion.div
+            initial={{ opacity: 0, y: 22, x: 20 }}
+            animate={{ opacity: 1, y: 0, x: 0 }}
+            transition={{ duration: 1, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
+            className="pl-6 sm:pl-16 md:pl-28 lg:pl-40 xl:pl-52 pt-1 sm:pt-2"
+          >
+            <p
+              className="font-editorial-italic font-light text-[#EFECE4] tracking-normal leading-[1.05] whitespace-nowrap select-text drop-shadow-[0_4px_24px_rgba(255,255,255,0.08)]"
+              style={{ fontSize: 'clamp(1.9rem, 4.6vw, 5.25rem)' }}
+            >
+              seamlessly across accounts
+            </p>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* --- Bottom Information & Action Bar (Anchored at Bottom of Viewport) --- */}
+      <motion.footer
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-30 w-full flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pt-2"
+      >
+        {/* Left Description (Matches bottom-left text from reference) */}
+        <div className="max-w-xs sm:max-w-md">
+          <p className="text-xs sm:text-[13px]/relaxed text-slate-400 font-light tracking-wide">
+            Universal launcher for multiple Web & desktop apps. Customize, isolate sessions, and pin them directly to your Windows taskbar.
+          </p>
+        </div>
+
+        {/* Right Exploration Hint */}
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={onExploreClick}
+            className="group flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 hover:border-white/30 bg-white/[0.03] hover:bg-white/[0.08] text-xs font-light tracking-wider text-slate-300 hover:text-white transition-all duration-300 cursor-pointer backdrop-blur-sm"
+          >
+            <span>Explore Studio</span>
+            <ArrowDown className="w-3.5 h-3.5 opacity-60 group-hover:translate-y-0.5 transition-transform duration-300" />
+          </button>
+        </div>
+      </motion.footer>
+    </section>
+  );
 };
 
-        export default StudioHero;
+export default StudioHero;

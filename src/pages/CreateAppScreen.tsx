@@ -170,25 +170,46 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
     }
 
     setIsTestingUrl(true);
-    setTestNotice('Launching Incognito browser...');
+    setTestNotice('Launching InPrivate / Incognito window...');
 
     try {
+      let launched = false;
+
+      // Priority 1: Native Tauri command (when running in compiled desktop app)
       const res = await safeInvoke('open_incognito', { url: urlToTest });
-      if (res === null) {
-        // Fallback when previewing inside regular browser
-        window.open(urlToTest, '_blank', 'noopener,noreferrer');
-        setTestNotice('Opened in new tab (In desktop app: launches Incognito / InPrivate)');
+      if (res !== null) {
+        launched = true;
       } else {
-        setTestNotice('Opened in Incognito / InPrivate browser window!');
+        // Priority 2: In web preview (localhost:5173), trigger Vite local server to spawn real Edge InPrivate / Chrome Incognito
+        try {
+          const apiRes = await fetch('/api/open-incognito', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: urlToTest }),
+          });
+          const data = await apiRes.json();
+          if (data && data.success) {
+            launched = true;
+          }
+        } catch (fetchErr) {
+          console.debug('Dev server incognito API fallback error:', fetchErr);
+        }
       }
-    } catch {
-      window.open(urlToTest, '_blank', 'noopener,noreferrer');
-      setTestNotice('Test link opened');
+
+      if (launched) {
+        setTestNotice('Launched in Edge InPrivate / Chrome Incognito window!');
+      } else {
+        window.open(urlToTest, '_blank', 'noopener,noreferrer');
+        setTestNotice('Opened in private preview tab');
+      }
+    } catch (err) {
+      console.error('Failed to launch incognito:', err);
+      setTestNotice('Failed to launch incognito');
     } finally {
       setIsTestingUrl(false);
       setTimeout(() => {
         setTestNotice(null);
-      }, 4500);
+      }, 5000);
     }
   };
 
@@ -356,7 +377,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     value={appUrl}
                     onChange={(e) => setAppUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all pr-36 font-mono text-xs"
+                    className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all pr-44 font-mono text-xs"
                   />
 
                   {/* Interactive Incognito Test Button */}
@@ -364,12 +385,12 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     type="button"
                     onClick={handleTestUrlIncognito}
                     disabled={isTestingUrl || !appUrl.trim()}
-                    title="Test this URL in an Incognito / InPrivate browser session"
-                    className="absolute right-2 px-3 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 hover:text-white flex items-center gap-1.5 text-xs font-medium tracking-wide transition-all duration-200 cursor-pointer shadow-sm group active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+                    title="Launch this URL in Microsoft Edge InPrivate or Chrome Incognito"
+                    className="absolute right-2 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 hover:text-white flex items-center gap-1.5 text-xs font-medium tracking-wide transition-all duration-200 cursor-pointer shadow-sm group active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <Shield className="w-3.5 h-3.5 text-blue-400 group-hover:scale-110 transition-transform" />
-                    <span>Test URL</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-blue-300/80 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                    <Shield className="w-3.5 h-3.5 text-indigo-400 group-hover:scale-110 transition-transform" />
+                    <span>Test in Incognito</span>
+                    <ExternalLink className="w-3.5 h-3.5 text-indigo-300/80 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                   </button>
                 </div>
               </div>

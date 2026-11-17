@@ -110,35 +110,30 @@ pub fn open_incognito(url: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        use std::path::Path;
         use std::process::Command;
 
-        // Priority 1: Launch Chrome in Incognito mode
-        let chrome_res = Command::new("cmd")
-            .args(["/C", "start", "chrome", "--incognito", &target_url])
-            .status();
+        let edge_path = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
+        let chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe";
 
-        if let Ok(status) = chrome_res {
-            if status.success() {
+        // Priority 1: Launch Microsoft Edge in InPrivate mode
+        if Path::new(edge_path).exists() {
+            if Command::new(edge_path).args(["-inprivate", &target_url]).spawn().is_ok() {
                 return Ok(());
             }
         }
 
-        // Priority 2: Launch Microsoft Edge in InPrivate mode (default on Windows 10/11)
-        let edge_res = Command::new("cmd")
+        // Priority 2: Launch Google Chrome in Incognito mode
+        if Path::new(chrome_path).exists() {
+            if Command::new(chrome_path).args(["--incognito", &target_url]).spawn().is_ok() {
+                return Ok(());
+            }
+        }
+
+        // Priority 3: Fallback shell start
+        let _ = Command::new("cmd")
             .args(["/C", "start", "msedge", "-inprivate", &target_url])
-            .status();
-
-        if let Ok(status) = edge_res {
-            if status.success() {
-                return Ok(());
-            }
-        }
-
-        // Priority 3: Default browser fallback
-        Command::new("cmd")
-            .args(["/C", "start", &target_url])
-            .spawn()
-            .map_err(|e| e.to_string())?;
+            .spawn();
     }
 
     #[cfg(not(target_os = "windows"))]

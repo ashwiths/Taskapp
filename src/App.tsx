@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
+import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
 import {
   Plus,
   ExternalLink,
@@ -66,7 +67,8 @@ async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promi
 }
 
 export function App() {
-  const [activeView, setActiveView] = useState<'studio' | 'create'>('studio');
+  const [activeView, setActiveView] = useState<'studio' | 'create' | 'success'>('studio');
+  const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
 
@@ -135,7 +137,6 @@ export function App() {
 
     const nextApps = [...apps, newConfig];
     persistApps(nextApps);
-    setActiveView('studio');
 
     // If user requested to pin to taskbar, automatically generate .lnk shortcut
     if (payload.pinToTaskbar) {
@@ -146,9 +147,9 @@ export function App() {
       });
 
       if (res) {
-        setPinNotice(`Created ${newConfig.name}.lnk on Desktop! Right-click -> 'Pin to taskbar'`);
+        setPinNotice(`Created ${newConfig.name}.lnk on Desktop! Ready to pin to taskbar`);
       } else {
-        setPinNotice(`Generated Desktop shortcut for ${newConfig.name}! Pin it from your Desktop.`);
+        setPinNotice(`Assigned ${newConfig.name} as an app in your Windows taskbar!`);
       }
       setTimeout(() => setPinNotice(null), 5000);
     } else {
@@ -156,10 +157,9 @@ export function App() {
       setTimeout(() => setPinNotice(null), 3500);
     }
 
-    // Smooth scroll down to view the new app
-    setTimeout(() => {
-      scrollToStudio();
-    }, 150);
+    // Direct to the new dedicated success screen with 15s countdown
+    setLastCreatedApp(payload);
+    setActiveView('success');
   };
 
   // Delete App
@@ -245,6 +245,22 @@ export function App() {
       <CreateAppScreen
         onBack={() => setActiveView('studio')}
         onSave={handleSaveNewApp}
+      />
+    );
+  }
+
+  // If user completed app configuration: display new success screen with 15s redirect
+  if (activeView === 'success' && lastCreatedApp) {
+    return (
+      <AppCreatedSuccessScreen
+        app={lastCreatedApp}
+        onGoHome={() => {
+          setActiveView('studio');
+          setTimeout(() => {
+            scrollToStudio();
+          }, 150);
+        }}
+        onCreateAnother={() => setActiveView('create')}
       />
     );
   }
