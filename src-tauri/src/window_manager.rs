@@ -28,13 +28,32 @@ pub async fn launch_profile(
 
     let parsed_url = url.parse::<Url>().map_err(|e| e.to_string())?;
 
-    WebviewWindowBuilder::new(&app, &window_label, WebviewUrl::External(parsed_url))
+    let window = WebviewWindowBuilder::new(&app, &window_label, WebviewUrl::External(parsed_url))
         .title(format!("{} — {}", app_name, profile_label))
         .data_directory(session_dir)
         .inner_size(1200.0, 800.0)
         .center()
         .build()
         .map_err(|e| format!("Failed to create window: {}", e))?;
+
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::*;
+        use windows_core::Interface;
+        let _ = window.with_webview(|webview| {
+            unsafe {
+                if let Ok(core) = webview.controller().CoreWebView2() {
+                    if let Ok(settings) = core.Settings() {
+                        let _ = settings.SetAreDefaultContextMenusEnabled(false);
+                        let _ = settings.SetIsStatusBarEnabled(false);
+                        if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
+                            let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+                        }
+                    }
+                }
+            }
+        });
+    }
 
     Ok(())
 }
@@ -98,6 +117,49 @@ pub fn close_picker_popup(app: AppHandle) {
     if let Some(win) = app.get_webview_window("account_picker") {
         let _ = win.close();
     }
+}
+
+pub async fn handle_app_trigger(app: AppHandle, app_id: String) -> Result<(), String> {
+    let store = crate::storage::load_config(app.clone())?;
+    let target_app = store.apps.into_iter().find(|a| a.id == app_id);
+
+    match target_app {
+        Some(config) => {
+            if config.profiles.len() <= 1 {
+                let (prof_id, prof_label, url) = if let Some(prof) = config.profiles.into_iter().next() {
+                    let target_url = prof.custom_url.unwrap_or(config.base_url);
+                    (prof.id, prof.label, target_url)
+                } else {
+                    ("default".to_string(), "Default".to_string(), config.base_url)
+                };
+
+                launch_profile(app, config.id, config.name, prof_id, prof_label, url).await?;
+            } else {
+                if config.launch_mode.as_deref() == Some("default_profile") {
+                    if let Some(def_id) = &config.default_profile_id {
+                        if let Some(prof) = config.profiles.iter().find(|p| &p.id == def_id) {
+                            let target_url = prof.custom_url.clone().unwrap_or(config.base_url);
+                            return launch_profile(
+                                app,
+                                config.id,
+                                config.name,
+                                prof.id.clone(),
+                                prof.label.clone(),
+                                target_url,
+                            )
+                            .await;
+                        }
+                    }
+                }
+                open_picker_popup(app, app_id).await?;
+            }
+        }
+        None => {
+            open_picker_popup(app, app_id).await?;
+        }
+    }
+
+    Ok(())
 }
 
 #[tauri::command]

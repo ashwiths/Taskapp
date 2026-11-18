@@ -17,6 +17,10 @@ pub struct WebAppConfig {
     pub name: String,
     pub base_url: String,
     pub icon_path: Option<String>,
+    #[serde(default)]
+    pub launch_mode: Option<String>,
+    #[serde(default)]
+    pub default_profile_id: Option<String>,
     pub profiles: Vec<AccountProfile>,
 }
 
@@ -51,6 +55,8 @@ pub fn load_config(app: AppHandle) -> Result<AppStore, String> {
                 name: "Gmail".to_string(),
                 base_url: "https://mail.google.com".to_string(),
                 icon_path: None,
+                launch_mode: Some("ask_every_time".to_string()),
+                default_profile_id: None,
                 profiles: vec![
                     AccountProfile {
                         id: "prof_personal".to_string(),

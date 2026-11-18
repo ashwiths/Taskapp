@@ -43,25 +43,41 @@ function incognitoLauncherPlugin(): Plugin {
           const edgePath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
           const chromePath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 
+          let isAppMode = true
+          try {
+            if (body) {
+              const parsed = JSON.parse(body)
+              if (parsed.appMode === false) isAppMode = false
+            }
+          } catch {}
+
+          const edgeArgs = isAppMode
+            ? [`--app=${targetUrl}`, '-inprivate']
+            : ['-inprivate', targetUrl]
+
+          const chromeArgs = isAppMode
+            ? [`--app=${targetUrl}`, '--incognito']
+            : ['--incognito', targetUrl]
+
           let launched = false
 
-          // Priority 1: Microsoft Edge InPrivate
+          // Priority 1: Microsoft Edge Standalone App Shell
           if (fs.existsSync(edgePath)) {
             try {
-              spawn(edgePath, ['-inprivate', targetUrl], { detached: true, stdio: 'ignore' }).unref()
+              spawn(edgePath, edgeArgs, { detached: true, stdio: 'ignore' }).unref()
               launched = true
             } catch (e) {
-              console.error('Edge InPrivate launch error:', e)
+              console.error('Edge launch error:', e)
             }
           }
 
-          // Priority 2: Google Chrome Incognito
+          // Priority 2: Google Chrome Standalone App Shell
           if (!launched && fs.existsSync(chromePath)) {
             try {
-              spawn(chromePath, ['--incognito', targetUrl], { detached: true, stdio: 'ignore' }).unref()
+              spawn(chromePath, chromeArgs, { detached: true, stdio: 'ignore' }).unref()
               launched = true
             } catch (e) {
-              console.error('Chrome Incognito launch error:', e)
+              console.error('Chrome launch error:', e)
             }
           }
 

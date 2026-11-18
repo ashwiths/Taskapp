@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
 import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
@@ -105,6 +107,31 @@ export function App() {
     }
   }, []);
 
+  // Initialize Lenis smooth scrolling
+  const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    let rafId: number;
+    function raf(time: number) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
   // Sync to local storage & backend
   const persistApps = (updatedApps: WebAppConfig[]) => {
     setApps(updatedApps);
@@ -113,9 +140,13 @@ export function App() {
   };
 
   const scrollToStudio = () => {
-    const el = document.getElementById('studio-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo('#studio-section', { duration: 1.2 });
+    } else {
+      const el = document.getElementById('studio-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
     }
   };
 
@@ -187,16 +218,45 @@ export function App() {
     setTimeout(() => setPinNotice(null), 5000);
   };
 
-  // Launch profile in WebView2
+  // Launch profile in standalone desktop window / WebView2
   const handleLaunchProfile = async (app: WebAppConfig, profile: AccountProfile, e: React.MouseEvent) => {
     e.stopPropagation();
-    await safeInvoke('launch_profile', {
+    const targetUrl = profile.custom_url || app.base_url;
+
+    // 1. First attempt native Tauri launch_profile (creates isolated WebView2 native window)
+    const res = await safeInvoke('launch_profile', {
       appId: app.id,
       appName: app.name,
       profileId: profile.id,
       profileLabel: profile.label,
-      url: profile.custom_url || app.base_url,
+      url: targetUrl,
     });
+
+    if (res !== null) {
+      setPinNotice(`Launched ${app.name} (${profile.label}) in native desktop window!`);
+      setTimeout(() => setPinNotice(null), 4000);
+      return;
+    }
+
+    // 2. If running in browser preview (localhost:5173), trigger local Vite server to launch standalone desktop app shell
+    try {
+      const apiRes = await fetch('/api/open-incognito', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl, appMode: true }),
+      });
+      const data = await apiRes.json();
+      if (data && data.success) {
+        setPinNotice(`Launched ${app.name} (${profile.label}) in standalone desktop window!`);
+      } else {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        setPinNotice(`Opened ${app.name} (${profile.label})`);
+      }
+    } catch {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    setTimeout(() => setPinNotice(null), 4500);
   };
 
   // If launched as the compact frameless account picker popup (/popup?app=xxx)
@@ -278,6 +338,8 @@ export function App() {
 
       {/* 1. High-End Studio Hero Landing Screen with 3D Fluid Wave */}
       <StudioHero
+        onNavigateDashboard={scrollToStudio}
+        onCreateApp={() => setActiveView('create')}
         onExploreClick={scrollToStudio}
         onDashboardClick={scrollToStudio}
         onCreateAppClick={() => setActiveView('create')}

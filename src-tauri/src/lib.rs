@@ -26,7 +26,7 @@ pub fn run() {
       if let Some(app_id) = extract_app_arg(&args) {
         let app_clone = app.clone();
         tauri::async_runtime::spawn(async move {
-          let _ = window_manager::open_picker_popup(app_clone, app_id).await;
+          let _ = window_manager::handle_app_trigger(app_clone, app_id).await;
         });
       } else if let Some(main_win) = app.get_webview_window("main") {
         let _ = main_win.unminimize();
@@ -60,7 +60,7 @@ pub fn run() {
         }
         let handle = app.handle().clone();
         tauri::async_runtime::spawn(async move {
-          let _ = window_manager::open_picker_popup(handle, app_id).await;
+          let _ = window_manager::handle_app_trigger(handle, app_id).await;
         });
       }
 
