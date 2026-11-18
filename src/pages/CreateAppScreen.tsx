@@ -10,7 +10,6 @@ import {
   Globe,
   Radio,
   Layers,
-  HelpCircle,
   ExternalLink,
   Pin,
   Search,
@@ -46,7 +45,7 @@ export interface NewAppPayload {
   name: string;
   baseUrl: string;
   iconPath?: string;
-  launchMode: 'ask_every_time' | 'default_profile';
+  launchMode: 'system_browser' | 'standalone_app' | string;
   defaultProfileId?: string;
   profiles: ProfileDraft[];
   pinToTaskbar: boolean;
@@ -96,8 +95,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   const [isUsingCustomIcon, setIsUsingCustomIcon] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Launch Policy: "Ask every time" vs "Default to specific account"
-  const [launchMode, setLaunchMode] = useState<'ask_every_time' | 'default_profile'>('ask_every_time');
+  // Launch Engine: Option 1 ("system_browser") vs Option 2 ("standalone_app")
+  const [launchMode, setLaunchMode] = useState<'system_browser' | 'standalone_app'>('standalone_app');
 
   // Taskbar Pinning choice ("whether is want to pin in the task bar")
   const [pinToTaskbar, setPinToTaskbar] = useState<boolean>(true);
@@ -261,17 +260,28 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
 
     const appId = `app_${appName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now()}`;
 
+    const finalProfiles =
+      launchMode === 'standalone_app'
+        ? [
+          {
+            id: `prof_${Date.now()}`,
+            label: `${appName.trim() || 'Primary'} Account`,
+            color: '#10B981',
+          },
+        ]
+        : profiles.map((p) => ({
+          ...p,
+          label: p.label.trim() || 'Default Profile',
+        }));
+
     const newApp: NewAppPayload = {
       id: appId,
       name: appName.trim(),
       baseUrl: validatedUrl,
       iconPath: isUsingCustomIcon && customIconPreview ? customIconPreview : undefined,
       launchMode,
-      defaultProfileId: launchMode === 'default_profile' ? selectedDefaultProfId : undefined,
-      profiles: profiles.map((p) => ({
-        ...p,
-        label: p.label.trim() || 'Default Profile',
-      })),
+      defaultProfileId: launchMode === 'standalone_app' ? finalProfiles[0].id : selectedDefaultProfId,
+      profiles: finalProfiles,
       pinToTaskbar,
     };
 
@@ -446,17 +456,15 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${
-                      isActive
+                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
                         ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
                         : 'bg-white/[0.02] text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] border border-transparent'
-                    }`}
+                      }`}
                   >
                     <span>{cat}</span>
                     <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                        isActive ? 'bg-blue-400/30 text-white font-mono' : 'bg-white/10 text-slate-400'
-                      }`}
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-blue-400/30 text-white font-mono' : 'bg-white/10 text-slate-400'
+                        }`}
                     >
                       {count}
                     </span>
@@ -472,11 +480,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 whileHover={{ y: -3, scale: 1.03 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-300 flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${
-                  isUsingCustomIcon
+                className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-300 flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
                     ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
                     : 'bg-white/[0.015] border-white/20 hover:border-blue-400/60 hover:bg-white/[0.04]'
-                }`}
+                  }`}
               >
                 <input
                   ref={fileInputRef}
@@ -585,164 +592,192 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
             )}
           </div>
 
-          {/* CARD 3: Multi-Account Profiles & Launch Choice ("Which Gmail ID or ask every time") */}
+          {/* CARD 3: Launch Option Selection (Option 1 vs Option 2) */}
           <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-400" />
-                  <span>3. Multi-Account Profiles & Launch Policy</span>
+                  <span>3. Choose Launch Engine (Option 1 vs Option 2)</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
-                  Specify which email accounts to isolate, or prompt the Account Picker popup every time.
+                  Select whether to open in Chrome/Edge or in Taskapp's standalone browser shell with persistent login.
                 </p>
               </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={handleAddProfile}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs font-medium transition-colors cursor-pointer self-start sm:self-auto"
+            {/* Launch Mode Selection: Option 1 vs Option 2 */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Option 1: Open in Google Chrome / Microsoft Edge */}
+              <div
+                onClick={() => setLaunchMode('system_browser')}
+                className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
+                    ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
+                    : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
+                  }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Account</span>
-              </button>
-            </div>
-
-            {/* Launch Policy Options: Ask Every Time vs Default Account */}
-            <div className="space-y-3">
-              <label className="block text-xs font-medium text-slate-400 tracking-wide flex items-center gap-1.5">
-                <HelpCircle className="w-3.5 h-3.5 text-blue-400" />
-                <span>When clicking the taskbar shortcut:</span>
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Option A: Ask Every Time (Account Picker Popup) */}
-                <div
-                  onClick={() => setLaunchMode('ask_every_time')}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                    launchMode === 'ask_every_time'
-                      ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                      : 'bg-white/[0.02] border-white/10 hover:border-white/20'
-                  }`}
-                >
-                  <Radio
-                    className={`w-4 h-4 mt-0.5 ${
-                      launchMode === 'ask_every_time' ? 'text-blue-400' : 'text-slate-500'
-                    }`}
-                  />
-                  <div>
-                    <h4 className="text-xs font-medium text-white flex items-center gap-1.5">
-                      <span>Ask Every Time (Account Picker)</span>
-                      <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                        Recommended
-                      </span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Radio
+                      className={`w-4 h-4 ${launchMode === 'system_browser' ? 'text-blue-400' : 'text-slate-500'
+                        }`}
+                    />
+                    <h4 className="text-sm font-medium text-white flex items-center gap-2">
+                      <span>Option 1: Open in Chrome / Edge</span>
                     </h4>
-                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                      Pops up the compact frameless account selector right above the taskbar so you can pick which account to open.
-                    </p>
                   </div>
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">
+                    System Browser
+                  </span>
                 </div>
 
-                {/* Option B: Direct to Specific Account */}
-                <div
-                  onClick={() => setLaunchMode('default_profile')}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                    launchMode === 'default_profile'
-                      ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                      : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                <p className="text-xs text-slate-300 leading-relaxed font-light">
+                  Opens this app in your regular <span className="text-white font-medium">Google Chrome</span> or <span className="text-white font-medium">Microsoft Edge</span> browser.
+                </p>
+
+                <div className="pt-2 border-t border-white/[0.06] text-[11px] text-slate-400 flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+                  <span>Uses your default browser tabs, bookmarks, and regular browser profiles.</span>
+                </div>
+              </div>
+
+              {/* Option 2: Open in Taskapp Standalone Browser Shell */}
+              <div
+                onClick={() => setLaunchMode('standalone_app')}
+                className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
+                    ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
+                    : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
                   }`}
-                >
-                  <Radio
-                    className={`w-4 h-4 mt-0.5 ${
-                      launchMode === 'default_profile' ? 'text-blue-400' : 'text-slate-500'
-                    }`}
-                  />
-                  <div>
-                    <h4 className="text-xs font-medium text-white">
-                      <span>Always Launch Specific Account</span>
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Radio
+                      className={`w-4 h-4 ${launchMode === 'standalone_app' ? 'text-emerald-400' : 'text-slate-500'
+                        }`}
+                    />
+                    <h4 className="text-sm font-medium text-white flex items-center gap-2">
+                      <span>Option 2: Open in Taskapp Browser</span>
                     </h4>
-                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                      Immediately opens the selected primary account window directly without showing the picker popup.
-                    </p>
                   </div>
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold">
+                    Recommended
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-300 leading-relaxed font-light">
+                  Launches as a pure standalone desktop app with zero browser tab or address bar clutter.
+                </p>
+
+                {/* Important notice requested by the user */}
+                <div className="p-3 rounded-xl bg-black/40 border border-emerald-400/25 space-y-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
+                    <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+                    <span>Single-Account Persistent Login:</span>
+                  </div>
+                  <p className="text-slate-300 leading-relaxed font-light">
+                    • For new users, log in to <span className="text-white font-medium">1 account</span> during first launch.<br />
+                    • Once logged in, every time you open this app in the future, it directly opens that <span className="text-white font-medium">same logged-in account/mail</span> automatically without asking you to sign in again!
+                  </p>
                 </div>
               </div>
             </div>
 
-            {/* List of Profiles / Gmail IDs */}
-            <div className="space-y-3 pt-2">
-              <label className="block text-xs font-medium text-slate-400 tracking-wide">
-                Configured Account Profiles ({profiles.length})
-              </label>
+            {/* Conditional Account Configuration:
+                Option 1 (Chrome / Edge): Multi-Account setup enabled with "+ Add Account"
+                Option 2 (Standalone Taskapp): Single account with persistent login (no manual "+ Add Account" needed)
+            */}
+            {launchMode === 'system_browser' ? (
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 tracking-wide">
+                      Configured Account Profiles ({profiles.length})
+                    </label>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Configure multiple account profiles for Chrome or Edge.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddProfile}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Account</span>
+                  </button>
+                </div>
 
-              <div className="space-y-3">
-                <AnimatePresence>
-                  {profiles.map((prof, index) => (
-                    <motion.div
-                      key={prof.id}
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                    >
-                      {/* Left: Radio for default (if in default mode) + Text input */}
-                      <div className="flex items-center gap-3 flex-1">
-                        {launchMode === 'default_profile' && (
-                          <input
-                            type="radio"
-                            name="default_profile_radio"
-                            checked={selectedDefaultProfId === prof.id}
-                            onChange={() => setSelectedDefaultProfId(prof.id)}
-                            className="accent-blue-500 w-4 h-4 cursor-pointer"
-                            title="Set as default launch account"
-                          />
-                        )}
-
-                        <div className="flex-1">
-                          <input
-                            type="text"
-                            value={prof.label}
-                            onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
-                            placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
-                            className="w-full px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Right: Color badge picker + Delete */}
-                      <div className="flex items-center gap-3 self-end sm:self-auto">
-                        <div className="flex items-center gap-1.5 bg-black/30 px-2 py-1 rounded-lg border border-white/5">
-                          {PROFILE_COLOR_PALETTE.map((c) => (
-                            <button
-                              key={c.hex}
-                              type="button"
-                              onClick={() => handleUpdateProfile(prof.id, { color: c.hex })}
-                              title={c.name}
-                              className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${
-                                prof.color === c.hex
-                                  ? 'scale-125 ring-2 ring-white/60'
-                                  : 'hover:scale-110 opacity-70'
-                              }`}
-                              style={{ backgroundColor: c.hex }}
+                <div className="space-y-3">
+                  <AnimatePresence>
+                    {profiles.map((prof, index) => (
+                      <motion.div
+                        key={prof.id}
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        {/* Left: Account label text input */}
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="flex-1">
+                            <input
+                              type="text"
+                              value={prof.label}
+                              onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
+                              placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
+                              className="w-full px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
                             />
-                          ))}
+                          </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProfile(prof.id)}
-                          disabled={profiles.length <= 1}
-                          className="p-1.5 rounded-md text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                          title="Delete account"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
+                        {/* Right: Color badge picker + Delete */}
+                        <div className="flex items-center gap-3 self-end sm:self-auto">
+                          <div className="flex items-center gap-1.5 bg-black/30 px-2 py-1 rounded-lg border border-white/5">
+                            {PROFILE_COLOR_PALETTE.map((c) => (
+                              <button
+                                key={c.hex}
+                                type="button"
+                                onClick={() => handleUpdateProfile(prof.id, { color: c.hex })}
+                                title={c.name}
+                                className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${prof.color === c.hex
+                                    ? 'scale-125 ring-2 ring-white/60'
+                                    : 'hover:scale-110 opacity-70'
+                                  }`}
+                                style={{ backgroundColor: c.hex }}
+                              />
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProfile(prof.id)}
+                            disabled={profiles.length <= 1}
+                            className="p-1.5 rounded-md text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            title="Delete account"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex items-start gap-3.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
+                </div>
+                <div className="space-y-1">
+                  <h5 className="text-xs font-semibold text-emerald-300">
+                    Single Account Mode (Auto-Saved Login)
+                  </h5>
+                  <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                    No manual account setup needed here. When you launch this standalone app for the first time, simply sign in once with your account. Taskapp automatically remembers your login session permanently for all future launches.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* CARD 4: Windows Taskbar Pinning Option */}
@@ -763,11 +798,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               {/* Option 1: Yes, Pin to Windows Taskbar */}
               <div
                 onClick={() => setPinToTaskbar(true)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                  pinToTaskbar
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
                     ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
                     : 'bg-white/[0.02] border-white/10 hover:border-white/20'
-                }`}
+                  }`}
               >
                 <Radio
                   className={`w-4 h-4 mt-0.5 ${pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`}
@@ -788,11 +822,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               {/* Option 2: No, Keep in Taskapp Studio Only */}
               <div
                 onClick={() => setPinToTaskbar(false)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
-                  !pinToTaskbar
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
                     ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
                     : 'bg-white/[0.02] border-white/10 hover:border-white/20'
-                }`}
+                  }`}
               >
                 <Radio
                   className={`w-4 h-4 mt-0.5 ${!pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`}

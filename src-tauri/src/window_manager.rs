@@ -125,34 +125,29 @@ pub async fn handle_app_trigger(app: AppHandle, app_id: String) -> Result<(), St
 
     match target_app {
         Some(config) => {
-            if config.profiles.len() <= 1 {
-                let (prof_id, prof_label, url) = if let Some(prof) = config.profiles.into_iter().next() {
-                    let target_url = prof.custom_url.unwrap_or(config.base_url);
-                    (prof.id, prof.label, target_url)
-                } else {
-                    ("default".to_string(), "Default".to_string(), config.base_url)
-                };
-
-                launch_profile(app, config.id, config.name, prof_id, prof_label, url).await?;
-            } else {
-                if config.launch_mode.as_deref() == Some("default_profile") {
-                    if let Some(def_id) = &config.default_profile_id {
-                        if let Some(prof) = config.profiles.iter().find(|p| &p.id == def_id) {
-                            let target_url = prof.custom_url.clone().unwrap_or(config.base_url);
-                            return launch_profile(
-                                app,
-                                config.id,
-                                config.name,
-                                prof.id.clone(),
-                                prof.label.clone(),
-                                target_url,
-                            )
-                            .await;
-                        }
-                    }
+            // Option 1: Open in default system browser (Chrome or Edge)
+            if config.launch_mode.as_deref() == Some("system_browser") {
+                #[cfg(target_os = "windows")]
+                {
+                    use std::process::Command;
+                    let _ = Command::new("cmd").args(["/C", "start", &config.base_url]).spawn();
                 }
-                open_picker_popup(app, app_id).await?;
+                #[cfg(not(target_os = "windows"))]
+                {
+                    let _ = std::process::Command::new("open").arg(&config.base_url).spawn();
+                }
+                return Ok(());
             }
+
+            // Option 2: Open in Taskapp Standalone Browser Shell with persistent login
+            let (prof_id, prof_label, url) = if let Some(prof) = config.profiles.into_iter().next() {
+                let target_url = prof.custom_url.unwrap_or(config.base_url);
+                (prof.id, prof.label, target_url)
+            } else {
+                ("default".to_string(), "Default".to_string(), config.base_url)
+            };
+
+            launch_profile(app, config.id, config.name, prof_id, prof_label, url).await?;
         }
         None => {
             open_picker_popup(app, app_id).await?;

@@ -201,9 +201,9 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
                 <span>Launch Policy</span>
               </span>
               <p className="text-xs font-medium text-slate-200">
-                {app.launchMode === 'ask_every_time'
-                  ? 'Ask Every Time (Taskbar Account Picker Popup)'
-                  : 'Always Launch Primary Account Directly'}
+                {app.launchMode === 'system_browser'
+                  ? 'Option 1: Open in Chrome / Microsoft Edge'
+                  : 'Option 2: Open in Taskapp Standalone Browser Shell (Persistent Login)'}
               </p>
             </div>
 
@@ -211,36 +211,47 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
               <span className="text-[11px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Isolated Account Profiles</span>
+                <span>Account Setup</span>
               </span>
               <p className="text-xs font-medium text-slate-200">
-                {app.profiles.length} Independent Session{app.profiles.length > 1 ? 's' : ''} Stored
+                {app.launchMode === 'standalone_app'
+                  ? 'Single-Account Session (Auto-Persisted)'
+                  : `${app.profiles.length} Independent Profile${app.profiles.length > 1 ? 's' : ''} Stored`}
               </p>
             </div>
           </div>
 
-          {/* Profiles Pill List */}
-          <div className="space-y-2 pt-1">
-            <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block">
-              Assigned Accounts ({app.profiles.length})
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {app.profiles.map((prof) => (
-                <div
-                  key={prof.id}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-200"
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                    style={{ backgroundColor: prof.color }}
-                  />
-                  <span className="truncate max-w-[220px] font-mono text-[11px]">
-                    {prof.label}
-                  </span>
-                </div>
-              ))}
+          {/* Profiles Pill List / Auto-Persisted notice */}
+          {app.launchMode === 'standalone_app' ? (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_8px_#10B981]" />
+              <span className="text-[11px] leading-relaxed">
+                Log in to your account once on first launch. Taskapp will permanently remember your account for every future session.
+              </span>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-2 pt-1">
+              <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider block">
+                Assigned Accounts ({app.profiles.length})
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {app.profiles.map((prof) => (
+                  <div
+                    key={prof.id}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-slate-200"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                      style={{ backgroundColor: prof.color }}
+                    />
+                    <span className="truncate max-w-[220px] font-mono text-[11px]">
+                      {prof.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </motion.div>
 
         {/* 15-Second Auto-Direct Timer Box */}

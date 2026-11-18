@@ -29,7 +29,7 @@ export interface WebAppConfig {
   name: string;
   base_url: string;
   icon_path?: string;
-  launch_mode?: 'ask_every_time' | 'default_profile';
+  launch_mode?: 'system_browser' | 'standalone_app' | 'ask_every_time' | 'default_profile' | string;
   default_profile_id?: string;
   profiles: AccountProfile[];
 }
@@ -218,12 +218,35 @@ export function App() {
     setTimeout(() => setPinNotice(null), 5000);
   };
 
-  // Launch profile in standalone desktop window / WebView2
+  // Launch profile based on Option 1 (System Browser) vs Option 2 (Taskapp Standalone App Shell)
   const handleLaunchProfile = async (app: WebAppConfig, profile: AccountProfile, e: React.MouseEvent) => {
     e.stopPropagation();
     const targetUrl = profile.custom_url || app.base_url;
 
-    // 1. First attempt native Tauri launch_profile (creates isolated WebView2 native window)
+    // Option 1: Open in Google Chrome / Microsoft Edge
+    if (app.launch_mode === 'system_browser') {
+      try {
+        const apiRes = await fetch('/api/open-incognito', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: targetUrl, appMode: false }),
+        });
+        const data = await apiRes.json();
+        if (data && data.success) {
+          setPinNotice(`Opened ${app.name} in Google Chrome / Microsoft Edge!`);
+        } else {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          setPinNotice(`Opened ${app.name} in browser`);
+        }
+      } catch {
+        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      }
+      setTimeout(() => setPinNotice(null), 4000);
+      return;
+    }
+
+    // Option 2: Open in Taskapp Standalone Browser Shell (Persistent Login)
+    // 1. Try native Tauri isolated WebView2 window
     const res = await safeInvoke('launch_profile', {
       appId: app.id,
       appName: app.name,
@@ -233,12 +256,12 @@ export function App() {
     });
 
     if (res !== null) {
-      setPinNotice(`Launched ${app.name} (${profile.label}) in native desktop window!`);
+      setPinNotice(`Launched ${app.name} in Taskapp Standalone Browser (Persistent Login)!`);
       setTimeout(() => setPinNotice(null), 4000);
       return;
     }
 
-    // 2. If running in browser preview (localhost:5173), trigger local Vite server to launch standalone desktop app shell
+    // 2. In browser preview mode (localhost:5173), trigger local Vite server to launch standalone desktop app shell
     try {
       const apiRes = await fetch('/api/open-incognito', {
         method: 'POST',
@@ -247,7 +270,7 @@ export function App() {
       });
       const data = await apiRes.json();
       if (data && data.success) {
-        setPinNotice(`Launched ${app.name} (${profile.label}) in standalone desktop window!`);
+        setPinNotice(`Launched ${app.name} in Taskapp Standalone Browser (Persistent Login)!`);
       } else {
         window.open(targetUrl, '_blank', 'noopener,noreferrer');
         setPinNotice(`Opened ${app.name} (${profile.label})`);
@@ -444,8 +467,16 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">
-                      {app.profiles.length} {app.profiles.length === 1 ? 'Profile' : 'Profiles'}
+                    <span
+                      className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${
+                        app.launch_mode === 'standalone_app'
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                      }`}
+                    >
+                      {app.launch_mode === 'standalone_app'
+                        ? 'Standalone App'
+                        : `${app.profiles.length} ${app.profiles.length === 1 ? 'Profile' : 'Profiles'}`}
                     </span>
                     <button
                       type="button"
@@ -458,30 +489,59 @@ export function App() {
                   </div>
                 </div>
 
-                {/* Profiles list */}
+                {/* Profiles list or Standalone App Launch Button */}
                 <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                  {app.profiles.map((p) => (
+                  {app.launch_mode === 'standalone_app' ? (
                     <div
-                      key={p.id}
-                      onClick={(e) => handleLaunchProfile(app, p, e)}
-                      title={`Click to launch ${p.label}`}
-                      className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.04] hover:border-white/10 transition-colors cursor-pointer group/prof"
+                      onClick={(e) =>
+                        handleLaunchProfile(
+                          app,
+                          app.profiles[0] || {
+                            id: 'default',
+                            label: `${app.name} Primary Account`,
+                            color: '#10B981',
+                          },
+                          e
+                        )
+                      }
+                      title={`Launch ${app.name} in Standalone Taskapp Shell`}
+                      className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition-all cursor-pointer group/prof"
                     >
-                      <div className="flex items-center gap-2.5 truncate max-w-[200px]">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                          style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}60` }}
-                        />
-                        <span className="font-medium text-slate-200 group-hover/prof:text-white truncate">
-                          {p.label}
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981]" />
+                        <span className="font-medium text-emerald-200 group-hover/prof:text-white">
+                          Open Desktop App (Persistent Login)
                         </span>
                       </div>
-                      <span className="text-[10px] font-mono opacity-60 group-hover/prof:opacity-100 text-blue-400 flex items-center gap-1">
+                      <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1 font-semibold">
                         <span>Launch</span>
                         <ExternalLink className="w-2.5 h-2.5" />
                       </span>
                     </div>
-                  ))}
+                  ) : (
+                    app.profiles.map((p) => (
+                      <div
+                        key={p.id}
+                        onClick={(e) => handleLaunchProfile(app, p, e)}
+                        title={`Click to launch ${p.label}`}
+                        className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.04] hover:border-white/10 transition-colors cursor-pointer group/prof"
+                      >
+                        <div className="flex items-center gap-2.5 truncate max-w-[200px]">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                            style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}60` }}
+                          />
+                          <span className="font-medium text-slate-200 group-hover/prof:text-white truncate">
+                            {p.label}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono opacity-60 group-hover/prof:opacity-100 text-blue-400 flex items-center gap-1">
+                          <span>Launch</span>
+                          <ExternalLink className="w-2.5 h-2.5" />
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 {/* Card Footer Actions */}
