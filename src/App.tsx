@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import StudioHero from './pages/StudioHero';
@@ -12,7 +13,12 @@ import {
   Sparkles,
   CheckCircle2,
   Trash2,
-  Pin
+  Pin,
+  Lock,
+  Eye,
+  EyeOff,
+  Delete,
+  X
 } from 'lucide-react';
 import taskappGlassCard from './assets/taskapp_glass_card.jpg';
 
@@ -31,6 +37,9 @@ export interface WebAppConfig {
   icon_path?: string;
   launch_mode?: 'system_browser' | 'standalone_app' | 'ask_every_time' | 'default_profile' | string;
   default_profile_id?: string;
+  pin_enabled?: boolean;
+  pin_type?: '4_digit' | '6_digit' | 'none';
+  pin_code?: string;
   profiles: AccountProfile[];
 }
 
@@ -73,6 +82,7 @@ export function App() {
   const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
+  const [jumpToDashboard, setJumpToDashboard] = useState(false);
 
   // App Store List
   const [apps, setApps] = useState<WebAppConfig[]>(() => {
@@ -89,6 +99,78 @@ export function App() {
 
   // Pin notification feedback
   const [pinNotice, setPinNotice] = useState<string | null>(null);
+
+  // PIN Verification State ("PIN Typer" Unlock Modal)
+  const [unlockingApp, setUnlockingApp] = useState<{ app: WebAppConfig; profile: AccountProfile } | null>(null);
+  const [pinInput, setPinInput] = useState<string>('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [showPinInput, setShowPinInput] = useState<boolean>(false);
+  const [pinShake, setPinShake] = useState<boolean>(false);
+  const [popupUnlocked, setPopupUnlocked] = useState<boolean>(false);
+  const [popupPinInput, setPopupPinInput] = useState<string>('');
+  const [popupPinError, setPopupPinError] = useState<string | null>(null);
+
+  const requiredPinLength = unlockingApp?.app.pin_type === '6_digit' ? 6 : 4;
+
+  const handleUnlockPinPress = (digit: string) => {
+    if (!unlockingApp) return;
+    if (pinInput.length >= requiredPinLength) return;
+
+    const nextPin = pinInput + digit;
+    setPinInput(nextPin);
+    setPinError(null);
+
+    // Auto-verify when all digits are entered
+    if (nextPin.length === requiredPinLength) {
+      if (nextPin === unlockingApp.app.pin_code) {
+        const { app, profile } = unlockingApp;
+        setPinError(null);
+        setTimeout(() => {
+          setUnlockingApp(null);
+          setPinInput('');
+          executeLaunch(app, profile);
+        }, 250);
+      } else {
+        setPinShake(true);
+        setPinError('Incorrect PIN passcode. Please try again.');
+        setTimeout(() => {
+          setPinShake(false);
+          setPinInput('');
+        }, 650);
+      }
+    }
+  };
+
+  const handleUnlockBackspace = () => {
+    setPinInput((prev) => prev.slice(0, -1));
+    setPinError(null);
+  };
+
+  const handleUnlockClear = () => {
+    setPinInput('');
+    setPinError(null);
+  };
+
+  useEffect(() => {
+    if (!unlockingApp) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleUnlockPinPress(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleUnlockBackspace();
+      } else if (e.key === 'Escape') {
+        setUnlockingApp(null);
+        setPinInput('');
+        setPinError(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [unlockingApp, pinInput, requiredPinLength]);
 
   // Load from backend config if running inside native Tauri
   useEffect(() => {
@@ -107,14 +189,23 @@ export function App() {
     }
   }, []);
 
-  // Initialize Lenis smooth scrolling
+  // Initialize Lenis smooth scrolling (responsive & light)
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
+    // Only engage Lenis on the main studio landing page
+    if (activeView !== 'studio') {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      return;
+    }
+
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 0.65,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.2,
     });
     lenisRef.current = lenis;
 
@@ -130,7 +221,7 @@ export function App() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [activeView]);
 
   // Sync to local storage & backend
   const persistApps = (updatedApps: WebAppConfig[]) => {
@@ -139,16 +230,44 @@ export function App() {
     safeInvoke('save_config', { store: { apps: updatedApps } });
   };
 
-  const scrollToStudio = () => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo('#studio-section', { duration: 1.2 });
-    } else {
-      const el = document.getElementById('studio-section');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' });
+  const scrollToStudio = (instant = false) => {
+    const el = document.getElementById('studio-section');
+    if (!el) return;
+    if (instant) {
+      el.scrollIntoView({ behavior: 'instant' });
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo('#studio-section', { immediate: true });
       }
+    } else if (lenisRef.current) {
+      lenisRef.current.scrollTo('#studio-section', { duration: 0.8 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  // When returning home to studio dashboard, jump directly to #studio-section
+  useEffect(() => {
+    if (jumpToDashboard && activeView === 'studio') {
+      const jump = () => {
+        const el = document.getElementById('studio-section');
+        if (el) {
+          el.scrollIntoView({ behavior: 'instant' });
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo('#studio-section', { immediate: true });
+          }
+        }
+      };
+
+      jump();
+      requestAnimationFrame(jump);
+      const timer = setTimeout(() => {
+        jump();
+        setJumpToDashboard(false);
+      }, 60);
+
+      return () => clearTimeout(timer);
+    }
+  }, [jumpToDashboard, activeView]);
 
   // Handle saving newly created app from CreateAppScreen
   const handleSaveNewApp = async (payload: NewAppPayload) => {
@@ -159,6 +278,9 @@ export function App() {
       icon_path: payload.iconPath,
       launch_mode: payload.launchMode,
       default_profile_id: payload.defaultProfileId,
+      pin_enabled: payload.pin_enabled,
+      pin_type: payload.pin_type,
+      pin_code: payload.pin_code,
       profiles: payload.profiles.map((p) => ({
         id: p.id,
         label: p.label,
@@ -218,9 +340,8 @@ export function App() {
     setTimeout(() => setPinNotice(null), 5000);
   };
 
-  // Launch profile based on Option 1 (System Browser) vs Option 2 (Taskapp Standalone App Shell)
-  const handleLaunchProfile = async (app: WebAppConfig, profile: AccountProfile, e: React.MouseEvent) => {
-    e.stopPropagation();
+  // Core launch execution logic
+  const executeLaunch = async (app: WebAppConfig, profile: AccountProfile) => {
     const targetUrl = profile.custom_url || app.base_url;
 
     // Option 1: Open in Google Chrome / Microsoft Edge
@@ -282,9 +403,132 @@ export function App() {
     setTimeout(() => setPinNotice(null), 4500);
   };
 
+  // Launch profile trigger: check PIN first if app is secured
+  const handleLaunchProfile = (app: WebAppConfig, profile: AccountProfile, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    if (app.pin_enabled && app.pin_code) {
+      setUnlockingApp({ app, profile });
+      setPinInput('');
+      setPinError(null);
+      return;
+    }
+
+    executeLaunch(app, profile);
+  };
+
   // If launched as the compact frameless account picker popup (/popup?app=xxx)
   if (isPopup) {
     const targetApp = apps.find((a) => a.id === popupAppId) || apps[0];
+    const isPinRequired = targetApp?.pin_enabled && targetApp?.pin_code && !popupUnlocked;
+    const popupPinLen = targetApp?.pin_type === '6_digit' ? 6 : 4;
+
+    if (isPinRequired) {
+      return (
+        <div className="w-full h-screen bg-[#070B14]/98 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none justify-between">
+          <div className="flex items-center justify-between pb-2 border-b border-white/10">
+            <div className="flex items-center gap-2">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <h2 className="text-xs font-semibold text-white">Security Check</h2>
+            </div>
+            <span className="text-[10px] text-amber-400 font-mono font-semibold">
+              {targetApp?.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN
+            </span>
+          </div>
+
+          <div className="flex flex-col items-center space-y-3 py-2">
+            <p className="text-[11px] text-slate-400 text-center">
+              Enter PIN for <span className="text-white font-medium">{targetApp?.name}</span>
+            </p>
+
+            <div className="flex items-center gap-2">
+              {Array.from({ length: popupPinLen }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className={`w-8 h-10 rounded-lg border flex items-center justify-center font-mono font-bold text-sm ${
+                    popupPinInput[idx]
+                      ? 'bg-amber-500/15 border-amber-400 text-amber-200'
+                      : 'bg-white/[0.04] border-white/10 text-slate-600'
+                  }`}
+                >
+                  {popupPinInput[idx] ? '●' : ''}
+                </div>
+              ))}
+            </div>
+
+            {popupPinError && (
+              <p className="text-[10px] text-red-400 font-medium">{popupPinError}</p>
+            )}
+
+            {/* Dial pad */}
+            <div className="grid grid-cols-3 gap-1.5 w-full max-w-[200px]">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => {
+                    if (popupPinInput.length >= popupPinLen) return;
+                    const next = popupPinInput + num.toString();
+                    setPopupPinInput(next);
+                    setPopupPinError(null);
+                    if (next.length === popupPinLen) {
+                      if (next === targetApp.pin_code) {
+                        setPopupUnlocked(true);
+                      } else {
+                        setPopupPinError('Wrong PIN');
+                        setTimeout(() => setPopupPinInput(''), 500);
+                      }
+                    }
+                  }}
+                  className="h-9 rounded-lg bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 text-sm font-semibold text-white cursor-pointer"
+                >
+                  {num}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setPopupPinInput('')}
+                className="h-9 rounded-lg bg-white/[0.02] hover:bg-red-500/15 border border-white/10 text-[10px] text-slate-400 cursor-pointer"
+              >
+                C
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (popupPinInput.length >= popupPinLen) return;
+                  const next = popupPinInput + '0';
+                  setPopupPinInput(next);
+                  setPopupPinError(null);
+                  if (next.length === popupPinLen) {
+                    if (next === targetApp.pin_code) {
+                      setPopupUnlocked(true);
+                    } else {
+                      setPopupPinError('Wrong PIN');
+                      setTimeout(() => setPopupPinInput(''), 500);
+                    }
+                  }
+                }}
+                className="h-9 rounded-lg bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 text-sm font-semibold text-white cursor-pointer"
+              >
+                0
+              </button>
+              <button
+                type="button"
+                onClick={() => setPopupPinInput((prev) => prev.slice(0, -1))}
+                className="h-9 rounded-lg bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-400 cursor-pointer flex items-center justify-center"
+              >
+                <Delete className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-white/10 text-[10px] text-slate-500 text-center">
+            Enter PIN to view accounts
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full h-screen bg-[#070B14]/95 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none overflow-hidden justify-between">
         <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -326,22 +570,23 @@ export function App() {
   if (activeView === 'create') {
     return (
       <CreateAppScreen
-        onBack={() => setActiveView('studio')}
+        onBack={() => {
+          setJumpToDashboard(true);
+          setActiveView('studio');
+        }}
         onSave={handleSaveNewApp}
       />
     );
   }
 
-  // If user completed app configuration: display new success screen with 15s redirect
+  // If user completed app configuration: display dedicated success screen with 10s redirect
   if (activeView === 'success' && lastCreatedApp) {
     return (
       <AppCreatedSuccessScreen
         app={lastCreatedApp}
         onGoHome={() => {
+          setJumpToDashboard(true);
           setActiveView('studio');
-          setTimeout(() => {
-            scrollToStudio();
-          }, 150);
         }}
         onCreateAnother={() => setActiveView('create')}
       />
@@ -429,6 +674,8 @@ export function App() {
               <img
                 src={taskappGlassCard}
                 alt="3D Glassmorphism UI Mockup"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover select-none"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#050811]/40 via-transparent to-transparent pointer-events-none" />
@@ -467,6 +714,12 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {app.pin_enabled && app.pin_code && (
+                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1">
+                        <Lock className="w-2.5 h-2.5 text-amber-400" />
+                        <span>{app.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN</span>
+                      </span>
+                    )}
                     <span
                       className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${
                         app.launch_mode === 'standalone_app'
@@ -584,6 +837,130 @@ export function App() {
           </div>
         </div>
       </section>
+
+      {/* --- PIN Typer Unlock Modal --- */}
+      <AnimatePresence>
+        {unlockingApp && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className={`w-full max-w-sm rounded-2xl bg-[#090E1B] border border-white/10 shadow-2xl p-6 flex flex-col items-center space-y-6 select-none relative ${
+                pinShake ? 'animate-bounce ring-2 ring-red-500' : ''
+              }`}
+            >
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setUnlockingApp(null);
+                  setPinInput('');
+                  setPinError(null);
+                }}
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              {/* Header with App Info */}
+              <div className="flex flex-col items-center text-center space-y-2 pt-2">
+                <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center shadow-lg shadow-amber-500/15">
+                  <Lock className="w-7 h-7 text-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-white tracking-wide flex items-center justify-center gap-1.5">
+                    <span>Unlock {unlockingApp.app.name}</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Enter your {unlockingApp.app.pin_type === '6_digit' ? '6-digit' : '4-digit'} PIN to launch
+                  </p>
+                </div>
+              </div>
+
+              {/* Visual PIN Slots */}
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                {Array.from({ length: requiredPinLength }).map((_, idx) => {
+                  const digit = pinInput[idx];
+                  const isFilled = digit !== undefined;
+                  const isCurrent = idx === pinInput.length;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`w-11 h-13 rounded-xl border flex items-center justify-center text-lg font-bold font-mono transition-all duration-200 ${
+                        isFilled
+                          ? 'bg-amber-500/15 border-amber-400 text-amber-200 shadow-md shadow-amber-500/20'
+                          : isCurrent
+                          ? 'bg-white/[0.06] border-amber-400/80 ring-2 ring-amber-400/40 animate-pulse text-slate-500'
+                          : 'bg-white/[0.02] border-white/10 text-slate-600'
+                      }`}
+                    >
+                      {isFilled ? (showPinInput ? digit : '●') : ''}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Reveal toggle and error message */}
+              <div className="w-full flex items-center justify-between text-xs px-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPinInput(!showPinInput)}
+                  className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  {showPinInput ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+                  <span>{showPinInput ? 'Hide PIN' : 'Show PIN'}</span>
+                </button>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {pinInput.length}/{requiredPinLength}
+                </span>
+              </div>
+
+              {pinError && (
+                <div className="w-full text-center py-1.5 px-3 rounded-lg bg-red-500/10 border border-red-500/30 text-xs text-red-300 font-medium">
+                  {pinError}
+                </div>
+              )}
+
+              {/* Numeric Dial Pad ("PIN Typer") */}
+              <div className="w-full max-w-[240px] grid grid-cols-3 gap-2">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handleUnlockPinPress(num.toString())}
+                    className="h-11 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleUnlockClear}
+                  className="h-11 rounded-xl bg-white/[0.02] hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-[11px] font-medium text-slate-400 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUnlockPinPress('0')}
+                  className="h-11 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUnlockBackspace}
+                  className="h-11 rounded-xl bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-400 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                >
+                  <Delete className="w-4 h-4" />
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

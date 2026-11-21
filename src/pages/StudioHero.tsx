@@ -23,64 +23,39 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
   return (
     <section className="min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between px-8 md:px-14 py-7 select-none">
       {/* --- Ambient Smoky Organic Light Mesh & Fluid Layer (Bottom Right / Center) --- */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden contain-paint">
         {/* Deep navy base gradient backdrop */}
         <div className="absolute inset-0 bg-gradient-to-b from-[#03060E] via-[#050B16] to-[#03060E]" />
 
-        {/* Primary soft, organic glowing ambient mesh (#7BA3D1, #B8D0EB, #1E3A5F) */}
-        <motion.div
-          animate={{
-            scale: [1, 1.14, 0.96, 1],
-            x: [0, 45, -35, 0],
-            y: [0, -30, 25, 0],
-            opacity: [0.55, 0.78, 0.5, 0.55],
-          }}
-          transition={{
-            duration: 12,
-            repeat: Infinity,
-            repeatType: 'mirror',
-            ease: 'easeInOut',
-          }}
-          className="absolute -bottom-28 -right-16 md:right-4 w-[620px] md:w-[940px] h-[480px] md:h-[650px] rounded-full blur-[100px] md:blur-[125px]"
+        {/* Primary soft, organic glowing ambient mesh (#7BA3D1, #B8D0EB, #1E3A5F) - GPU Accelerated */}
+        <div
+          className="absolute -bottom-28 -right-16 md:right-4 w-[560px] md:w-[840px] h-[420px] md:h-[580px] rounded-full blur-3xl opacity-60 animate-mesh-primary pointer-events-none"
           style={{
             background:
-              'radial-gradient(circle at 65% 65%, rgba(184, 208, 235, 0.5) 0%, rgba(123, 163, 209, 0.38) 32%, rgba(30, 58, 95, 0.55) 68%, transparent 88%)',
+              'radial-gradient(circle at 65% 65%, rgba(184, 208, 235, 0.45) 0%, rgba(123, 163, 209, 0.32) 32%, rgba(30, 58, 95, 0.45) 68%, transparent 85%)',
           }}
         />
 
-        {/* Secondary organic deep cobalt drift mesh */}
-        <motion.div
-          animate={{
-            scale: [1.08, 0.94, 1.12, 1.08],
-            x: [-30, 35, -15, -30],
-            y: [20, -35, 15, 20],
-            opacity: [0.45, 0.7, 0.48, 0.45],
-          }}
-          transition={{
-            duration: 15,
-            repeat: Infinity,
-            repeatType: 'mirror',
-            ease: 'easeInOut',
-          }}
-          className="absolute -bottom-40 right-1/4 w-[520px] md:w-[780px] h-[400px] md:h-[540px] rounded-full blur-[90px] md:blur-[120px]"
+        {/* Secondary organic deep cobalt drift mesh - GPU Accelerated */}
+        <div
+          className="absolute -bottom-40 right-1/4 w-[460px] md:w-[680px] h-[360px] md:h-[480px] rounded-full blur-2xl opacity-50 animate-mesh-secondary pointer-events-none"
           style={{
             background:
-              'radial-gradient(circle, rgba(123, 163, 209, 0.35) 0%, rgba(30, 58, 95, 0.6) 48%, transparent 80%)',
+              'radial-gradient(circle, rgba(123, 163, 209, 0.3) 0%, rgba(30, 58, 95, 0.5) 50%, transparent 80%)',
           }}
         />
 
         {/* 3D Fluid Wave Ribbon Texture (Screen blend over glowing mesh) */}
-        <motion.img
+        <img
           src={heroFluidWave}
           alt="Luminous Wave"
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 0.88, scale: 1 }}
-          transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
-          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-88 select-none"
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-85 select-none pointer-events-none transform-gpu"
         />
 
         {/* Soft vignette to anchor text clarity */}
-        <div className="absolute inset-0 bg-radial-[circle_at_25%_25%] from-transparent via-[#03060E]/40 to-[#03060E]/90" />
+        <div className="absolute inset-0 bg-radial-[circle_at_25%_25%] from-transparent via-[#03060E]/40 to-[#03060E]/90 pointer-events-none" />
       </div>
 
       {/* --- Top Navigation Bar --- */}
@@ -148,7 +123,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             transition={{ duration: 0.95, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-visible w-full"
           >
-            <h2 className="font-serif font-normal uppercase text-[clamp(3.2rem,9.2vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)]">
+            <h2 className="font-serif font-normal uppercase text-[clamp(3.2rem,9.2vw,8.8rem)] leading-[0.9] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
               BUILDING YOUR
             </h2>
           </motion.div>
@@ -160,7 +135,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             transition={{ duration: 0.95, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-visible w-full"
           >
-            <h2 className="font-serif font-normal uppercase text-[clamp(3.2rem,9.2vw,8.8rem)] leading-[0.92] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)]">
+            <h2 className="font-serif font-normal uppercase text-[clamp(3.2rem,9.2vw,8.8rem)] leading-[0.92] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
               DAILY WORKSPACE
             </h2>
           </motion.div>
@@ -172,7 +147,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             transition={{ duration: 1.05, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
             className="w-full flex justify-end"
           >
-            <p className="font-serif italic font-light text-[clamp(1.6rem,4.1vw,3.9rem)] leading-[1.05] text-[#EAE6DF]/95 self-end mr-2 md:mr-8 -mt-1 md:-mt-3 select-text drop-shadow-[0_4px_24px_rgba(255,255,255,0.1)]">
+            <p className="font-serif italic font-light text-[clamp(1.6rem,4.1vw,3.9rem)] leading-[1.05] text-[#EAE6DF]/95 self-end mr-2 md:mr-8 -mt-1 md:-mt-3 select-text [text-shadow:0_4px_24px_rgba(255,255,255,0.1)]">
               seamlessly across accounts
             </p>
           </motion.div>

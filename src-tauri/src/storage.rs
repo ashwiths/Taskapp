@@ -21,6 +21,12 @@ pub struct WebAppConfig {
     pub launch_mode: Option<String>,
     #[serde(default)]
     pub default_profile_id: Option<String>,
+    #[serde(default)]
+    pub pin_enabled: Option<bool>,
+    #[serde(default)]
+    pub pin_type: Option<String>,
+    #[serde(default)]
+    pub pin_code: Option<String>,
     pub profiles: Vec<AccountProfile>,
 }
 
@@ -57,6 +63,9 @@ pub fn load_config(app: AppHandle) -> Result<AppStore, String> {
                 icon_path: None,
                 launch_mode: Some("ask_every_time".to_string()),
                 default_profile_id: None,
+                pin_enabled: Some(false),
+                pin_type: Some("none".to_string()),
+                pin_code: None,
                 profiles: vec![
                     AccountProfile {
                         id: "prof_personal".to_string(),

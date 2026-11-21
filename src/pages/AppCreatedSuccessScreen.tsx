@@ -9,7 +9,9 @@ import {
   Layers,
   Globe,
   Radio,
-  Plus
+  Plus,
+  Lock,
+  ShieldOff
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS } from '../components/BrandIcons';
@@ -26,12 +28,12 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
   onGoHome,
   onCreateAnother,
 }) => {
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(15);
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(10);
 
-  // 15-second automatic countdown redirect to home page
+  // 10-second automatic countdown redirect to app creation page
   useEffect(() => {
     if (secondsRemaining <= 0) {
-      onGoHome();
+      onCreateAnother();
       return;
     }
 
@@ -39,7 +41,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          onGoHome();
+          onCreateAnother();
           return 0;
         }
         return prev - 1;
@@ -47,7 +49,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [secondsRemaining, onGoHome]);
+  }, [secondsRemaining, onCreateAnother]);
 
   // Find matching brand icon from preset library
   const matchedPreset = COMPREHENSIVE_PRESET_APPS.find(
@@ -61,21 +63,20 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
   const brandColor = matchedPreset?.color || '#3B82F6';
 
   // Progress percentage (0% to 100% remaining)
-  const progressPercent = ((15 - secondsRemaining) / 15) * 100;
+  const progressPercent = ((10 - secondsRemaining) / 10) * 100;
 
   return (
     <div className="relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Background Layer */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <motion.img
+        <img
           src={heroFluidWave}
           alt="3D Fluid Wave"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.65 }}
-          transition={{ duration: 1.2 }}
-          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-65 select-none"
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/90 via-[#050811]/85 to-[#03060E]/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
 
       {/* --- Top Navigation Header --- */}
@@ -134,7 +135,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.15 }}
-          className="w-full rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
+          className="w-full rounded-2xl bg-[#080D1A]/80 border border-white/10 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
         >
           {/* Top highlight beam */}
           <div
@@ -193,30 +194,47 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           </div>
 
           {/* Details Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {/* Launch Behavior */}
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
-              <span className="text-[11px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Radio className="w-3.5 h-3.5 text-blue-400" />
                 <span>Launch Policy</span>
               </span>
-              <p className="text-xs font-medium text-slate-200">
+              <p className="text-xs font-medium text-slate-200 truncate">
                 {app.launchMode === 'system_browser'
-                  ? 'Option 1: Open in Chrome / Microsoft Edge'
-                  : 'Option 2: Open in Taskapp Standalone Browser Shell (Persistent Login)'}
+                  ? 'Chrome / Microsoft Edge'
+                  : 'Taskapp Standalone Shell'}
               </p>
             </div>
 
             {/* Configured Accounts Count */}
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
-              <span className="text-[11px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Account Setup</span>
               </span>
               <p className="text-xs font-medium text-slate-200">
                 {app.launchMode === 'standalone_app'
-                  ? 'Single-Account Session (Auto-Persisted)'
-                  : `${app.profiles.length} Independent Profile${app.profiles.length > 1 ? 's' : ''} Stored`}
+                  ? 'Single-Account (Auto-Persisted)'
+                  : `${app.profiles.length} Independent Profile${app.profiles.length > 1 ? 's' : ''}`}
+              </p>
+            </div>
+
+            {/* PIN Security Status */}
+            <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
+              <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
+                {app.pin_enabled ? (
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                ) : (
+                  <ShieldOff className="w-3.5 h-3.5 text-slate-500" />
+                )}
+                <span>PIN Security</span>
+              </span>
+              <p className={`text-xs font-medium ${app.pin_enabled ? 'text-amber-300' : 'text-slate-400'}`}>
+                {app.pin_enabled
+                  ? `${app.pin_type === '4_digit' ? '4-Digit' : '6-Digit'} PIN Protected`
+                  : 'No PIN (Direct Launch)'}
               </p>
             </div>
           </div>
@@ -254,24 +272,24 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           )}
         </motion.div>
 
-        {/* 15-Second Auto-Direct Timer Box */}
+        {/* 10-Second Auto-Direct Timer Box */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="w-full max-w-md rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl p-5 space-y-3.5 text-center shadow-lg"
+          className="w-full max-w-md rounded-2xl bg-[#080D1A]/80 border border-white/10 backdrop-blur-md p-5 space-y-3.5 text-center shadow-lg"
         >
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span className="flex items-center gap-1.5 text-slate-400">
               <Clock className="w-3.5 h-3.5 text-blue-400" />
-              <span>Redirecting to Home Page in:</span>
+              <span>Redirecting to App Creation in:</span>
             </span>
             <span className="font-mono text-sm font-semibold text-blue-400">
               {secondsRemaining}s
             </span>
           </div>
 
-          {/* Visual Progress Bar (Filling to 100% over 15s) */}
+          {/* Visual Progress Bar (Filling to 100% over 10s) */}
           <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden relative">
             <motion.div
               className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400 rounded-full"
@@ -281,9 +299,20 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           </div>
 
           <p className="text-[11px] text-slate-400">
-            You will be automatically directed into the home page in{' '}
+            Redirecting to the <span className="text-white font-semibold">App Creation Page</span> in{' '}
             <span className="text-white font-semibold">{secondsRemaining} seconds</span>.
           </p>
+
+          <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-slate-500">
+            <span>Want to stay on Home Studio?</span>
+            <button
+              type="button"
+              onClick={onGoHome}
+              className="text-blue-400 hover:text-blue-300 font-medium underline cursor-pointer"
+            >
+              Go to Home Page
+            </button>
+          </div>
         </motion.div>
 
         {/* Action Buttons: Instant Redirect / Create Another */}
@@ -303,7 +332,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer bg-white/[0.02] hover:bg-white/[0.05]"
           >
             <Plus className="w-3.5 h-3.5 text-slate-400" />
-            <span>Create Another</span>
+            <span>Create Another (Now)</span>
           </button>
         </div>
       </main>

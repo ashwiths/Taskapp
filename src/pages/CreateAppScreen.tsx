@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
@@ -15,7 +15,14 @@ import {
   Search,
   X,
   SlidersHorizontal,
-  Shield
+  Shield,
+  Lock,
+  KeyRound,
+  ShieldCheck,
+  ShieldOff,
+  Eye,
+  EyeOff,
+  Delete
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS, type PresetAppItem } from '../components/BrandIcons';
@@ -47,6 +54,9 @@ export interface NewAppPayload {
   iconPath?: string;
   launchMode: 'system_browser' | 'standalone_app' | string;
   defaultProfileId?: string;
+  pin_enabled?: boolean;
+  pin_type?: '4_digit' | '6_digit' | 'none';
+  pin_code?: string;
   profiles: ProfileDraft[];
   pinToTaskbar: boolean;
 }
@@ -116,6 +126,58 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   ]);
 
   const [selectedDefaultProfId, setSelectedDefaultProfId] = useState<string>('prof_personal');
+
+  // PIN Security Lock ("PIN Typer" feature for initial creation)
+  const [pinType, setPinType] = useState<'none' | '4_digit' | '6_digit'>('none');
+  const [pinCode, setPinCode] = useState<string>('');
+  const [showPin, setShowPin] = useState<boolean>(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const pinLength = pinType === '4_digit' ? 4 : 6;
+
+  const handleDialPadPress = (digit: string) => {
+    if (pinType === 'none') return;
+    setPinCode((prev) => {
+      if (prev.length >= pinLength) return prev;
+      return prev + digit;
+    });
+    setPinError(null);
+  };
+
+  const handleDialPadBackspace = () => {
+    setPinCode((prev) => prev.slice(0, -1));
+    setPinError(null);
+  };
+
+  const handleDialPadClear = () => {
+    setPinCode('');
+    setPinError(null);
+  };
+
+  // Physical keyboard typing support for PIN Typer
+  useEffect(() => {
+    if (pinType === 'none') return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = document.activeElement?.tagName.toLowerCase();
+      if (activeTag === 'input' || activeTag === 'textarea') {
+        return;
+      }
+
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleDialPadPress(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleDialPadBackspace();
+      } else if (e.key === 'Escape') {
+        handleDialPadClear();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pinType, pinLength]);
 
   // Filtered preset apps calculation
   const filteredPresets = useMemo(() => {
@@ -253,6 +315,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   const handleSaveApp = () => {
     if (!appName.trim() || !appUrl.trim()) return;
 
+    // Validate PIN if PIN lock is selected
+    if (pinType !== 'none') {
+      if (pinCode.length !== pinLength) {
+        setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
+        return;
+      }
+    }
+
     let validatedUrl = appUrl.trim();
     if (!/^https?:\/\//i.test(validatedUrl)) {
       validatedUrl = `https://${validatedUrl}`;
@@ -281,6 +351,9 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
       iconPath: isUsingCustomIcon && customIconPreview ? customIconPreview : undefined,
       launchMode,
       defaultProfileId: launchMode === 'standalone_app' ? finalProfiles[0].id : selectedDefaultProfId,
+      pin_enabled: pinType !== 'none',
+      pin_type: pinType,
+      pin_code: pinType !== 'none' ? pinCode : undefined,
       profiles: finalProfiles,
       pinToTaskbar,
     };
@@ -292,15 +365,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
     <div className="relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Image Layer */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <motion.img
+        <img
           src={heroFluidWave}
           alt="3D Fluid Wave"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.6 }}
-          transition={{ duration: 1 }}
-          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-60 select-none"
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/90 via-[#050811]/85 to-[#03060E]/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
 
       {/* --- Top Navigation Bar --- */}
@@ -344,7 +416,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
         {/* --- Form Container --- */}
         <div className="flex flex-col space-y-8">
           {/* CARD 1: App Identity & Web Link */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
               <Globe className="w-4 h-4 text-blue-400" />
               <span>1. App Identity & Web Link</span>
@@ -408,7 +480,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 2: 35+ Animated Brand Icons + Custom Icon Upload (Pinterest-Inspired Luxury Grid) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.06]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
@@ -457,8 +529,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
                     className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
-                        ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
-                        : 'bg-white/[0.02] text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] border border-transparent'
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
+                      : 'bg-white/[0.02] text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] border border-transparent'
                       }`}
                   >
                     <span>{cat}</span>
@@ -476,13 +548,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
             {/* Icons Grid: User Custom Upload + 35 Authentic Brand SVG Icons */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 max-h-[480px] overflow-y-auto pr-1 no-scrollbar pt-1">
               {/* Tile 0: Custom Icon Upload */}
-              <motion.div
-                whileHover={{ y: -3, scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
+              <div
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-300 flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
-                    ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
-                    : 'bg-white/[0.015] border-white/20 hover:border-blue-400/60 hover:bg-white/[0.04]'
+                className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
+                  ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
+                  : 'bg-white/[0.015] border-white/20 hover:border-blue-400/60 hover:bg-white/[0.04]'
                   }`}
               >
                 <input
@@ -515,25 +585,23 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     <Check className="w-3 h-3 stroke-[3]" />
                   </span>
                 )}
-              </motion.div>
+              </div>
 
-              {/* 35+ Animated Authentic Brand SVG Icons */}
+              {/* 35+ Authentic Brand SVG Icons (CSS transition for instant response) */}
               {filteredPresets.map((preset) => {
                 const isSelected = selectedPresetId === preset.id && !isUsingCustomIcon;
                 const IconComponent = preset.iconComponent;
 
                 return (
-                  <motion.button
+                  <button
                     key={preset.id}
                     type="button"
-                    whileHover={{ y: -4, scale: 1.04 }}
-                    whileTap={{ scale: 0.97 }}
                     onClick={() => handleSelectPreset(preset)}
-                    className="relative p-3.5 rounded-2xl border transition-all duration-300 flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden"
+                    className="relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden"
                     style={{
                       borderColor: isSelected ? preset.color : 'rgba(255, 255, 255, 0.08)',
                       backgroundColor: isSelected
-                        ? 'rgba(255, 255, 255, 0.04)'
+                        ? 'rgba(255, 255, 255, 0.05)'
                         : 'rgba(255, 255, 255, 0.015)',
                       boxShadow: isSelected
                         ? `0 0 24px -2px ${preset.color}44, 0 8px 16px -4px rgba(0,0,0,0.6)`
@@ -550,7 +618,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
 
                     {/* Vector Brand Logo Container */}
                     <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-300 group-hover:scale-110 shadow-lg relative z-10"
+                      className="w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-lg relative z-10"
                       style={{
                         backgroundColor: '#0A0E1A',
                         border: isSelected
@@ -580,7 +648,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                         <Check className="w-3 h-3 stroke-[3]" />
                       </span>
                     )}
-                  </motion.button>
+                  </button>
                 );
               })}
             </div>
@@ -593,7 +661,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 3: Launch Option Selection (Option 1 vs Option 2) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
@@ -612,8 +680,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               <div
                 onClick={() => setLaunchMode('system_browser')}
                 className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
-                    ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
-                    : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
+                  ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
+                  : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
                   }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -645,8 +713,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               <div
                 onClick={() => setLaunchMode('standalone_app')}
                 className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
-                    ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
-                    : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
+                  ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
+                  : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
                   }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -740,8 +808,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                                 onClick={() => handleUpdateProfile(prof.id, { color: c.hex })}
                                 title={c.name}
                                 className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${prof.color === c.hex
-                                    ? 'scale-125 ring-2 ring-white/60'
-                                    : 'hover:scale-110 opacity-70'
+                                  ? 'scale-125 ring-2 ring-white/60'
+                                  : 'hover:scale-110 opacity-70'
                                   }`}
                                 style={{ backgroundColor: c.hex }}
                               />
@@ -781,12 +849,219 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 4: Windows Taskbar Pinning Option */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-white/[0.02] border border-white/10 backdrop-blur-xl shadow-xl flex flex-col space-y-6">
+          {/* CARD 4: App Security & PIN Typer (Custom 4-Digit or 6-Digit PIN) */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
+              <div>
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-amber-400" />
+                  <span>4. App Security & PIN Typer</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Require a custom 4-digit or 6-digit security PIN before launching this app.
+                </p>
+              </div>
+              {pinType !== 'none' && (
+                <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 self-start sm:self-auto flex items-center gap-1.5 font-semibold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{pinType === '4_digit' ? '4-Digit PIN' : '6-Digit PIN'} Active</span>
+                </span>
+              )}
+            </div>
+
+            {/* PIN Type Selector: No PIN vs 4-Digit PIN vs 6-Digit PIN */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Option: No PIN */}
+              <div
+                onClick={() => {
+                  setPinType('none');
+                  setPinCode('');
+                  setPinError(null);
+                }}
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === 'none'
+                  ? 'bg-slate-800/40 border-slate-400 shadow-md ring-1 ring-slate-400/50'
+                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Radio className={`w-4 h-4 ${pinType === 'none' ? 'text-slate-200' : 'text-slate-500'}`} />
+                    <h4 className="text-xs font-semibold text-white">No PIN</h4>
+                  </div>
+                  <ShieldOff className="w-4 h-4 text-slate-400" />
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                  Direct launch with no PIN verification prompt.
+                </p>
+              </div>
+
+              {/* Option: 4-Digit PIN */}
+              <div
+                onClick={() => {
+                  setPinType('4_digit');
+                  if (pinCode.length > 4) setPinCode(pinCode.slice(0, 4));
+                  setPinError(null);
+                }}
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '4_digit'
+                  ? 'bg-amber-600/15 border-amber-400 shadow-md shadow-amber-500/10 ring-1 ring-amber-400'
+                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Radio className={`w-4 h-4 ${pinType === '4_digit' ? 'text-amber-400' : 'text-slate-500'}`} />
+                    <h4 className="text-xs font-semibold text-white">4-Digit PIN</h4>
+                  </div>
+                  <KeyRound className="w-4 h-4 text-amber-400" />
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                  Quick 4-number passcode (e.g. 1 2 3 4) for fast access.
+                </p>
+              </div>
+
+              {/* Option: 6-Digit PIN */}
+              <div
+                onClick={() => {
+                  setPinType('6_digit');
+                  setPinError(null);
+                }}
+                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '6_digit'
+                  ? 'bg-emerald-600/15 border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400'
+                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Radio className={`w-4 h-4 ${pinType === '6_digit' ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    <h4 className="text-xs font-semibold text-white">6-Digit PIN</h4>
+                  </div>
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                  Maximum security 6-number passcode (e.g. 1 2 3 4 5 6).
+                </p>
+              </div>
+            </div>
+
+            {/* Interactive PIN Typer Workspace (Active when 4-Digit or 6-Digit chosen) */}
+            {pinType !== 'none' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="p-5 sm:p-6 rounded-xl bg-black/40 border border-white/10 flex flex-col items-center space-y-5"
+              >
+                <div className="text-center space-y-1">
+                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-200">
+                    <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Set Your {pinType === '4_digit' ? '4-Digit' : '6-Digit'} Security PIN</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-light">
+                    Type using your physical keyboard numbers or tap the dial pad below.
+                  </p>
+                </div>
+
+                {/* PIN Visual Slots */}
+                <div className="flex items-center gap-2 sm:gap-3">
+                  {Array.from({ length: pinLength }).map((_, idx) => {
+                    const digit = pinCode[idx];
+                    const isFilled = digit !== undefined;
+                    const isCurrent = idx === pinCode.length;
+
+                    return (
+                      <div
+                        key={idx}
+                        className={`w-11 h-14 sm:w-13 sm:h-16 rounded-xl border flex items-center justify-center text-lg sm:text-xl font-bold font-mono transition-all duration-200 ${isFilled
+                          ? 'bg-amber-500/10 border-amber-400/80 text-amber-200 shadow-lg shadow-amber-500/20'
+                          : isCurrent
+                            ? 'bg-white/[0.06] border-white/40 ring-2 ring-amber-400/50 animate-pulse text-slate-500'
+                            : 'bg-white/[0.02] border-white/10 text-slate-600'
+                          }`}
+                      >
+                        {isFilled ? (showPin ? digit : '●') : ''}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Visibility Toggle & Digit Counter */}
+                <div className="flex items-center justify-between w-full max-w-xs text-xs px-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowPin(!showPin)}
+                    className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {showPin ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+                    <span>{showPin ? 'Hide Digits' : 'Reveal PIN'}</span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    {pinCode.length === pinLength ? (
+                      <span className="text-emerald-400 flex items-center gap-1 font-medium">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Ready ({pinCode.length}/{pinLength})</span>
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">
+                        {pinCode.length} of {pinLength} digits entered
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Interactive Numeric Dial Pad ("PIN Typer") */}
+                <div className="w-full max-w-[260px] grid grid-cols-3 gap-2 pt-2">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => handleDialPadPress(num.toString())}
+                      className="h-12 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                    >
+                      {num}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleDialPadClear}
+                    title="Clear All"
+                    className="h-12 rounded-xl bg-white/[0.02] hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-xs font-medium text-slate-400 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDialPadPress('0')}
+                    className="h-12 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDialPadBackspace}
+                    title="Backspace"
+                    className="h-12 rounded-xl bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-400 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                  >
+                    <Delete className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {pinError && (
+                  <p className="text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-lg">
+                    {pinError}
+                  </p>
+                )}
+              </motion.div>
+            )}
+          </div>
+
+          {/* CARD 5: Windows Taskbar Pinning Option */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
                   <Pin className="w-4 h-4 text-blue-400" />
-                  <span>4. Windows Taskbar Pinning</span>
+                  <span>5. Windows Taskbar Pinning</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
                   Do you want to generate a Windows shortcut to pin this app directly to your taskbar?
@@ -799,8 +1074,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               <div
                 onClick={() => setPinToTaskbar(true)}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
-                    ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                    : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
+                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
                   }`}
               >
                 <Radio
@@ -823,8 +1098,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               <div
                 onClick={() => setPinToTaskbar(false)}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
-                    ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                    : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
+                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
                   }`}
               >
                 <Radio
