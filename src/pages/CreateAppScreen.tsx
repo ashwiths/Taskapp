@@ -7,6 +7,7 @@ import {
   Plus,
   Trash2,
   Check,
+  CheckCircle2,
   Globe,
   Radio,
   Layers,
@@ -1135,7 +1136,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                       key={num}
                       type="button"
                       onClick={() => handleDialPadPress(num.toString())}
-                      className="h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                      className="dialpad-btn h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                     >
                       {num}
                     </button>
@@ -1144,14 +1145,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                     type="button"
                     onClick={handleDialPadClear}
                     title="Clear All"
-                    className="h-12 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/20 border border-white/15 hover:border-red-400/40 text-xs font-medium text-slate-300 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                    className="dialpad-action-btn h-12 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/20 border border-white/15 hover:border-red-400/40 text-xs font-medium text-slate-300 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                   >
                     Clear
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDialPadPress('0')}
-                    className="h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                    className="dialpad-btn h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                   >
                     0
                   </button>
@@ -1159,7 +1160,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                     type="button"
                     onClick={handleDialPadBackspace}
                     title="Backspace"
-                    className="h-12 rounded-xl bg-[#0D1528]/60 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                    className="dialpad-action-btn h-12 rounded-xl bg-[#0D1528]/60 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                   >
                     <Delete className="w-4 h-4" />
                   </button>
@@ -1175,7 +1176,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
           </div>
 
           {/* CARD 5: Windows Taskbar Pinning Option */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
@@ -1192,7 +1193,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
               {/* Option 1: Yes, Pin to Windows Taskbar */}
               <div
                 onClick={() => setPinToTaskbar(true)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
+                className={`taskbar-option-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
                   ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -1216,7 +1217,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
               {/* Option 2: No, Keep in Taskapp Studio Only */}
               <div
                 onClick={() => setPinToTaskbar(false)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
+                className={`taskbar-option-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
                   ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
