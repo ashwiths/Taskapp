@@ -5,6 +5,7 @@ import 'lenis/dist/lenis.css';
 import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
 import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
+import { useInkBleed } from './ink-bleed/useInkBleed';
 import {
   Plus,
   ExternalLink,
@@ -78,6 +79,9 @@ async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promi
 }
 
 export function App() {
+  // WebGL2 Organic Ink-Bleed Theme Changer (codemure)
+  useInkBleed();
+
   const [activeView, setActiveView] = useState<'studio' | 'create' | 'success'>('studio');
   const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
@@ -616,9 +620,9 @@ export function App() {
       {/* 2. Visual Theme & Interactive App Studio Section */}
       <section
         id="studio-section"
-        className="relative z-20 w-full min-h-[50vh] bg-gradient-to-b from-[#050811] via-[#070B17] to-[#04060E] px-6 sm:px-12 lg:px-16 xl:px-20 py-20 border-t border-white/[0.08]"
+        className="relative z-20 w-full min-h-screen bg-gradient-to-b from-[#050811] via-[#070B17] to-[#04060E] py-16 sm:py-20 border-t border-white/[0.08]"
       >
-        <div className="w-full flex flex-col space-y-14">
+        <div className="max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-12 flex flex-col space-y-12">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
             <div>
@@ -641,7 +645,7 @@ export function App() {
           </div>
 
           {/* Theme & Visual Showcase Feature Banner */}
-          <div className="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-r from-blue-950/20 via-slate-900/40 to-black/60 p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
+          <div className="relative w-full rounded-2xl overflow-hidden border border-white/15 bg-[#090F1E]/90 backdrop-blur-xl p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
             <div className="max-w-xl space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] font-medium text-blue-300 tracking-wider uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" />
@@ -650,21 +654,21 @@ export function App() {
               <h3 className="font-serif-luxury text-2xl sm:text-3xl text-white font-normal leading-snug">
                 One Click from the Windows Taskbar to Any Account
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 font-light leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-200 font-light leading-relaxed">
                 Launch completely isolated Edge WebView2 sessions with their own independent cookies and storage. Switch between personal and work accounts seamlessly side-by-side.
               </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-400">
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-200">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Isolated Data Directories</span>
+                  <span className="font-medium">Isolated Data Directories</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Instant Frameless Popups</span>
+                  <span className="font-medium">Instant Frameless Popups</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Windows .lnk Generator</span>
+                  <span className="font-medium">Windows .lnk Generator</span>
                 </span>
               </div>
             </div>
@@ -682,159 +686,222 @@ export function App() {
             </div>
           </div>
 
-          {/* Quick Preview Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Dynamic Configured App Cards */}
-            {apps.map((app) => (
-              <div
-                key={app.id}
-                className="group relative p-6 rounded-2xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.08] hover:border-blue-500/40 transition-all duration-500 flex flex-col justify-between space-y-6"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3.5">
-                    {/* App Icon */}
-                    {app.icon_path ? (
-                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/15 shadow-md">
-                        <img src={app.icon_path} alt={app.name} className="w-full h-full object-cover" />
-                      </div>
-                    ) : (
-                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600/20 via-sky-500/10 to-transparent border border-blue-500/30 flex items-center justify-center text-blue-400 font-semibold text-lg">
-                        {app.name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-
-                    <div>
-                      <h3 className="text-base font-medium text-white group-hover:text-blue-200 transition-colors">
-                        {app.name}
-                      </h3>
-                      <p className="text-xs text-slate-400 font-light truncate max-w-[180px]">
-                        {app.base_url.replace(/^https?:\/\//, '')}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {app.pin_enabled && app.pin_code && (
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1">
-                        <Lock className="w-2.5 h-2.5 text-amber-400" />
-                        <span>{app.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN</span>
-                      </span>
-                    )}
-                    <span
-                      className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${
-                        app.launch_mode === 'standalone_app'
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                          : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                      }`}
-                    >
-                      {app.launch_mode === 'standalone_app'
-                        ? 'Standalone App'
-                        : `${app.profiles.length} ${app.profiles.length === 1 ? 'Profile' : 'Profiles'}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteApp(app.id, e)}
-                      title="Delete app"
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+          {/* Apps Layout: Welcome studio box if empty, or high-contrast 3-col card grid */}
+          {apps.length === 0 ? (
+            <div className="w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 p-8 sm:p-12 shadow-2xl backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="space-y-4 max-w-xl text-center md:text-left">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-300 uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Ready to Launch</span>
                 </div>
+                <h3 className="font-serif-luxury text-2xl sm:text-3xl text-white font-normal leading-snug">
+                  No Web Apps Added Yet
+                </h3>
+                <p className="text-sm text-slate-200 font-light leading-relaxed">
+                  Create your first multi-account desktop web application with isolated storage, or populate your studio with preconfigured sample apps.
+                </p>
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('create')}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs tracking-wider uppercase shadow-lg shadow-blue-600/30 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add New Web App</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApps(DEFAULT_APPS);
+                      persistApps(DEFAULT_APPS);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-100 hover:text-white font-medium text-xs tracking-wider uppercase transition-all duration-200 cursor-pointer"
+                  >
+                    <span>Load Sample Apps (Gmail & WhatsApp)</span>
+                  </button>
+                </div>
+              </div>
 
-                {/* Profiles list or Standalone App Launch Button */}
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-                  {app.launch_mode === 'standalone_app' ? (
-                    <div
-                      onClick={(e) =>
-                        handleLaunchProfile(
-                          app,
-                          app.profiles[0] || {
-                            id: 'default',
-                            label: `${app.name} Primary Account`,
-                            color: '#10B981',
-                          },
-                          e
-                        )
-                      }
-                      title={`Launch ${app.name} in Standalone Taskapp Shell`}
-                      className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition-all cursor-pointer group/prof"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981]" />
-                        <span className="font-medium text-emerald-200 group-hover/prof:text-white">
-                          Open Desktop App (Persistent Login)
-                        </span>
+              {/* Right side prompt card */}
+              <div
+                onClick={() => setActiveView('create')}
+                className="group w-full md:w-80 p-6 rounded-xl bg-black/40 hover:bg-black/60 border-2 border-dashed border-white/20 hover:border-blue-400/60 transition-all duration-300 flex flex-col items-center justify-center text-center space-y-3 cursor-pointer shadow-inner hover:scale-[1.02]"
+              >
+                <div className="w-12 h-12 rounded-full bg-blue-500/10 group-hover:bg-blue-500/20 border border-blue-400/30 group-hover:border-blue-400/60 flex items-center justify-center text-blue-400 group-hover:text-blue-300 transition-colors">
+                  <Plus className="w-6 h-6 transition-transform group-hover:rotate-90 duration-300" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white group-hover:text-blue-300 transition-colors">
+                    Configure Custom App
+                  </p>
+                  <p className="text-xs text-slate-300 font-normal mt-1">
+                    Slack, Notion, Jira, GitHub, or any URL
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-blue-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  <span>Get started</span>
+                  <ExternalLink className="w-3 h-3" />
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Dynamic Configured App Cards */}
+              {apps.map((app) => (
+                <div
+                  key={app.id}
+                  className="group relative p-6 rounded-2xl bg-[#090F1E]/85 hover:bg-[#0D152A] border border-white/15 hover:border-blue-400/50 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300 flex flex-col justify-between space-y-6"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3.5">
+                      {/* App Icon */}
+                      {app.icon_path ? (
+                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/15 shadow-md">
+                          <img src={app.icon_path} alt={app.name} className="w-full h-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600/20 via-sky-500/10 to-transparent border border-blue-500/30 flex items-center justify-center text-blue-400 font-semibold text-lg">
+                          {app.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+
+                      <div>
+                        <h3 className="text-base font-semibold text-white group-hover:text-blue-200 transition-colors">
+                          {app.name}
+                        </h3>
+                        <p className="text-xs text-slate-300 font-normal truncate max-w-[180px]">
+                          {app.base_url.replace(/^https?:\/\//, '')}
+                        </p>
                       </div>
-                      <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1 font-semibold">
-                        <span>Launch</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </span>
                     </div>
-                  ) : (
-                    app.profiles.map((p) => (
-                      <div
-                        key={p.id}
-                        onClick={(e) => handleLaunchProfile(app, p, e)}
-                        title={`Click to launch ${p.label}`}
-                        className="flex items-center justify-between text-xs text-slate-300 py-1.5 px-2.5 rounded-lg bg-white/[0.02] hover:bg-white/[0.06] border border-white/[0.04] hover:border-white/10 transition-colors cursor-pointer group/prof"
+
+                    <div className="flex items-center gap-2">
+                      {app.pin_enabled && app.pin_code && (
+                        <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5 text-amber-400" />
+                          <span>{app.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN</span>
+                        </span>
+                      )}
+                      <span
+                        className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-medium ${
+                          app.launch_mode === 'standalone_app'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                            : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                        }`}
                       >
-                        <div className="flex items-center gap-2.5 truncate max-w-[200px]">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                            style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}60` }}
-                          />
-                          <span className="font-medium text-slate-200 group-hover/prof:text-white truncate">
-                            {p.label}
+                        {app.launch_mode === 'standalone_app'
+                          ? 'Standalone App'
+                          : `${app.profiles.length} ${app.profiles.length === 1 ? 'Profile' : 'Profiles'}`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteApp(app.id, e)}
+                        title="Delete app"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Profiles list or Standalone App Launch Button */}
+                  <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+                    {app.launch_mode === 'standalone_app' ? (
+                      <div
+                        onClick={(e) =>
+                          handleLaunchProfile(
+                            app,
+                            app.profiles[0] || {
+                              id: 'default',
+                              label: `${app.name} Primary Account`,
+                              color: '#10B981',
+                            },
+                            e
+                          )
+                        }
+                        title={`Launch ${app.name} in Standalone Taskapp Shell`}
+                        className="flex items-center justify-between text-xs py-2.5 px-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all cursor-pointer group/prof shadow-sm"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10B981]" />
+                          <span className="font-medium text-emerald-200 group-hover/prof:text-white">
+                            Open Desktop App (Persistent Login)
                           </span>
                         </div>
-                        <span className="text-[10px] font-mono opacity-60 group-hover/prof:opacity-100 text-blue-400 flex items-center gap-1">
+                        <span className="text-[10px] font-mono text-emerald-300 flex items-center gap-1 font-semibold bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
                           <span>Launch</span>
                           <ExternalLink className="w-2.5 h-2.5" />
                         </span>
                       </div>
-                    ))
-                  )}
+                    ) : (
+                      app.profiles.map((p) => (
+                        <div
+                          key={p.id}
+                          onClick={(e) => handleLaunchProfile(app, p, e)}
+                          title={`Click to launch ${p.label}`}
+                          className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-black/40 hover:bg-black/60 border border-white/10 hover:border-blue-400/30 transition-all cursor-pointer group/prof"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                              style={{ backgroundColor: p.color, boxShadow: `0 0 8px ${p.color}80` }}
+                            />
+                            <span className="font-medium text-slate-100 group-hover/prof:text-white truncate">
+                              {p.label}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-mono font-medium text-blue-400 flex items-center gap-1 shrink-0 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
+                            <span>Launch</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Card Footer Actions */}
+                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
+                    <button
+                      type="button"
+                      onClick={(e) => handlePinShortcut(app, e)}
+                      className="text-xs text-slate-300 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer group/pin bg-white/[0.04] hover:bg-white/[0.08] px-2.5 py-1.5 rounded-lg border border-white/10"
+                      title="Generate Windows .lnk shortcut on Desktop to pin to taskbar"
+                    >
+                      <Pin className="w-3.5 h-3.5 text-blue-400 group-hover/pin:scale-110 transition-transform" />
+                      <span className="text-[11px]">Pin to Taskbar</span>
+                    </button>
+
+                    <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                      <MonitorCheck className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{app.launch_mode === 'default_profile' ? 'Direct Launch' : 'Picker Popup'}</span>
+                    </span>
+                  </div>
                 </div>
+              ))}
 
-                {/* Card Footer Actions */}
-                <div className="flex items-center justify-between pt-2 border-t border-white/[0.04]">
-                  <button
-                    type="button"
-                    onClick={(e) => handlePinShortcut(app, e)}
-                    className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer group/pin"
-                    title="Generate Windows .lnk shortcut on Desktop to pin to taskbar"
-                  >
-                    <Pin className="w-3.5 h-3.5 text-blue-400 group-hover/pin:scale-110 transition-transform" />
-                    <span className="text-[11px]">Pin to Taskbar</span>
-                  </button>
-
-                  <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                    <MonitorCheck className="w-3.5 h-3.5 text-slate-500" />
-                    <span>{app.launch_mode === 'default_profile' ? 'Direct Launch' : 'Picker Popup'}</span>
-                  </span>
+              {/* Add New Web App Card (High-Contrast Dark Theme Box) */}
+              <div
+                onClick={() => setActiveView('create')}
+                className="group relative p-6 rounded-2xl bg-[#090F1E]/80 hover:bg-[#0D152A] border-2 border-dashed border-white/20 hover:border-blue-400/60 transition-all duration-300 flex flex-col items-center justify-center text-center space-y-4 cursor-pointer min-h-[260px] shadow-xl shadow-black/40 backdrop-blur-md hover:scale-[1.01]"
+              >
+                <div className="w-13 h-13 rounded-full bg-blue-500/10 group-hover:bg-blue-500/20 border border-blue-400/30 group-hover:border-blue-400/60 flex items-center justify-center text-blue-400 group-hover:text-blue-300 transition-colors shadow-inner">
+                  <Plus className="w-6 h-6 transition-transform group-hover:rotate-90 duration-300" />
                 </div>
-              </div>
-            ))}
-
-            {/* Empty State / Add Card (Matches user reference image) */}
-            <div
-              onClick={() => setActiveView('create')}
-              className="group relative p-6 rounded-2xl bg-white/[0.01] hover:bg-white/[0.03] border border-dashed border-white/15 hover:border-blue-400/50 transition-all duration-300 flex flex-col items-center justify-center text-center space-y-3 cursor-pointer min-h-[240px] hover:scale-[1.01]"
-            >
-              <div className="w-12 h-12 rounded-full bg-white/[0.05] group-hover:bg-blue-500/20 border border-white/10 group-hover:border-blue-400/40 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors shadow-inner">
-                <Plus className="w-6 h-6 transition-transform group-hover:rotate-90 duration-300" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
-                  Add New Web App
-                </p>
-                <p className="text-xs text-slate-500 font-light mt-1 max-w-[220px]">
-                  Slack, Notion, Jira, GitHub, or any custom URL
-                </p>
+                <div className="space-y-1">
+                  <p className="text-base font-semibold text-white group-hover:text-blue-300 transition-colors">
+                    Add New Web App
+                  </p>
+                  <p className="text-xs text-slate-300 font-normal leading-relaxed max-w-[220px]">
+                    Slack, Notion, Jira, GitHub, or any custom URL
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-slate-200 font-medium group-hover:bg-blue-500/15 group-hover:border-blue-500/30 group-hover:text-blue-200 transition-colors">
+                  <span>Click to configure</span>
+                  <Plus className="w-3 h-3" />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -890,10 +957,10 @@ export function App() {
                       key={idx}
                       className={`w-11 h-13 rounded-xl border flex items-center justify-center text-lg font-bold font-mono transition-all duration-200 ${
                         isFilled
-                          ? 'bg-amber-500/15 border-amber-400 text-amber-200 shadow-md shadow-amber-500/20'
+                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-md shadow-amber-500/25'
                           : isCurrent
-                          ? 'bg-white/[0.06] border-amber-400/80 ring-2 ring-amber-400/40 animate-pulse text-slate-500'
-                          : 'bg-white/[0.02] border-white/10 text-slate-600'
+                          ? 'bg-[#0D1528] border-amber-400/90 ring-2 ring-amber-400/40 animate-pulse text-amber-300'
+                          : 'bg-[#070C18] border-white/15 text-slate-500'
                       }`}
                     >
                       {isFilled ? (showPinInput ? digit : '●') : ''}
@@ -930,7 +997,7 @@ export function App() {
                     key={num}
                     type="button"
                     onClick={() => handleUnlockPinPress(num.toString())}
-                    className="h-11 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                    className="h-11 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                   >
                     {num}
                   </button>
@@ -938,21 +1005,21 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleUnlockClear}
-                  className="h-11 rounded-xl bg-white/[0.02] hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-[11px] font-medium text-slate-400 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                  className="h-11 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-[11px] font-medium text-slate-400 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => handleUnlockPinPress('0')}
-                  className="h-11 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                  className="h-11 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                 >
                   0
                 </button>
                 <button
                   type="button"
                   onClick={handleUnlockBackspace}
-                  className="h-11 rounded-xl bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-400 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                  className="h-11 rounded-xl bg-[#0D1528]/60 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-400 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                 >
                   <Delete className="w-4 h-4" />
                 </button>

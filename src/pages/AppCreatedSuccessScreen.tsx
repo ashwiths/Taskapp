@@ -80,7 +80,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
       </div>
 
       {/* --- Top Navigation Header --- */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 pt-8 pb-4 flex items-center justify-between">
+      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onGoHome}
@@ -135,7 +135,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.15 }}
-          className="w-full rounded-2xl bg-[#080D1A]/80 border border-white/10 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
+          className="w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
         >
           {/* Top highlight beam */}
           <div
@@ -152,7 +152,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
               <div
                 className="w-14 h-14 rounded-xl flex items-center justify-center p-2.5 shadow-lg relative shrink-0"
                 style={{
-                  backgroundColor: '#0A0E1A',
+                  backgroundColor: '#070C18',
                   border: `1.5px solid ${brandColor}55`,
                   boxShadow: `0 0 20px -4px ${brandColor}33`,
                 }}
@@ -177,7 +177,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
                     Active
                   </span>
                 </h3>
-                <span className="text-xs font-mono text-slate-400 truncate block max-w-sm mt-0.5">
+                <span className="text-xs font-mono text-slate-300 truncate block max-w-sm mt-0.5">
                   {app.baseUrl}
                 </span>
               </div>
@@ -188,7 +188,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
               <Pin className="w-4 h-4 text-blue-400" />
               <div className="flex flex-col text-left">
                 <span className="text-xs font-semibold">Assigned as App in Taskbar</span>
-                <span className="text-[10px] text-slate-400">Desktop shortcut generated</span>
+                <span className="text-[10px] text-slate-300">Desktop shortcut generated</span>
               </div>
             </div>
           </div>
@@ -196,12 +196,12 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           {/* Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {/* Launch Behavior */}
-            <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
+            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Radio className="w-3.5 h-3.5 text-blue-400" />
                 <span>Launch Policy</span>
               </span>
-              <p className="text-xs font-medium text-slate-200 truncate">
+              <p className="text-xs font-semibold text-slate-100 truncate">
                 {app.launchMode === 'system_browser'
                   ? 'Chrome / Microsoft Edge'
                   : 'Taskapp Standalone Shell'}
@@ -209,12 +209,12 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             </div>
 
             {/* Configured Accounts Count */}
-            <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
+            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Account Setup</span>
               </span>
-              <p className="text-xs font-medium text-slate-200">
+              <p className="text-xs font-semibold text-slate-100">
                 {app.launchMode === 'standalone_app'
                   ? 'Single-Account (Auto-Persisted)'
                   : `${app.profiles.length} Independent Profile${app.profiles.length > 1 ? 's' : ''}`}
@@ -222,16 +222,16 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             </div>
 
             {/* PIN Security Status */}
-            <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.06] space-y-1">
+            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 {app.pin_enabled ? (
                   <Lock className="w-3.5 h-3.5 text-amber-400" />
                 ) : (
-                  <ShieldOff className="w-3.5 h-3.5 text-slate-500" />
+                  <ShieldOff className="w-3.5 h-3.5 text-slate-400" />
                 )}
                 <span>PIN Security</span>
               </span>
-              <p className={`text-xs font-medium ${app.pin_enabled ? 'text-amber-300' : 'text-slate-400'}`}>
+              <p className={`text-xs font-semibold ${app.pin_enabled ? 'text-amber-300' : 'text-slate-300'}`}>
                 {app.pin_enabled
                   ? `${app.pin_type === '4_digit' ? '4-Digit' : '6-Digit'} PIN Protected`
                   : 'No PIN (Direct Launch)'}
@@ -277,10 +277,10 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="w-full max-w-md rounded-2xl bg-[#080D1A]/80 border border-white/10 backdrop-blur-md p-5 space-y-3.5 text-center shadow-lg"
+          className="w-full max-w-md rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-5 space-y-3.5 text-center shadow-xl"
         >
-          <div className="flex items-center justify-between text-xs text-slate-300">
-            <span className="flex items-center gap-1.5 text-slate-400">
+          <div className="flex items-center justify-between text-xs text-slate-200 font-medium">
+            <span className="flex items-center gap-1.5 text-slate-300">
               <Clock className="w-3.5 h-3.5 text-blue-400" />
               <span>Redirecting to App Creation in:</span>
             </span>
@@ -298,12 +298,12 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             />
           </div>
 
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-slate-300 font-normal">
             Redirecting to the <span className="text-white font-semibold">App Creation Page</span> in{' '}
             <span className="text-white font-semibold">{secondsRemaining} seconds</span>.
           </p>
 
-          <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-slate-500">
+          <div className="pt-1 flex items-center justify-center gap-2 text-[10px] text-slate-400">
             <span>Want to stay on Home Studio?</span>
             <button
               type="button"
@@ -329,7 +329,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           <button
             type="button"
             onClick={onCreateAnother}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer bg-white/[0.02] hover:bg-white/[0.05]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer bg-[#090F1E]/80 hover:bg-[#0D1528]"
           >
             <Plus className="w-3.5 h-3.5 text-slate-400" />
             <span>Create Another (Now)</span>

@@ -9,14 +9,28 @@
 :root {
   font-family: Inter, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
+  --theme-bg: #03060E;
+  --theme-text: #EAE6DF;
+  --theme-text-muted: #94A3B8;
+  --surface: rgba(255, 255, 255, 0.04);
+  --line-strong: rgba(255, 255, 255, 0.2);
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --theme-bg: #F6F4EF;
+  --theme-text: #12151C;
+  --theme-text-muted: #5A6272;
+  --surface: rgba(0, 0, 0, 0.04);
+  --line-strong: rgba(0, 0, 0, 0.2);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: #03060E;
-  color: #EAE6DF;
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -30,6 +44,159 @@ body {
 .font-editorial-italic {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
+}
+
+/* Ink Bleed Fullscreen Canvas Overlay */
+.ink-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.ink-canvas.is-active {
+  visibility: visible;
+}
+
+/* Theme fade transition for CSS fallback */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition:
+    background-color var(--theme-fade, 0.45s) ease,
+    border-color var(--theme-fade, 0.45s) ease,
+    color var(--theme-fade, 0.45s) ease,
+    fill var(--theme-fade, 0.45s) ease,
+    stroke var(--theme-fade, 0.45s) ease,
+    box-shadow var(--theme-fade, 0.45s) ease !important;
+}
+
+/* Interactive Theme Toggle Button (Live above ink canvas) */
+.theme-toggle {
+  position: relative;
+  z-index: 10001; /* Lives strictly above the ink canvas (9998); hidden in snapshots via data-ink-live */
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-strong, rgba(255, 255, 255, 0.2));
+  border-radius: 50%;
+  background: var(--surface, rgba(255, 255, 255, 0.04));
+  color: var(--theme-text, #EAE6DF);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.theme-toggle:hover {
+  transform: rotate(-14deg) scale(1.08);
+  border-color: var(--theme-text, #EAE6DF);
+}
+
+.theme-toggle:active {
+  transform: scale(0.92);
+}
+
+.theme-toggle__icon {
+  overflow: visible;
+}
+
+.theme-toggle__body {
+  fill: currentColor;
+}
+
+.theme-toggle__rays {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* --- LIGHT THEME EDITORIAL LUXURY OVERRIDES --- */
+html[data-theme="light"] body {
+  background-color: #F6F4EF;
+  color: #12151C;
+}
+
+html[data-theme="light"] .bg-\[\#03060E\],
+html[data-theme="light"] .bg-\[\#050811\],
+html[data-theme="light"] .bg-\[\#04060E\] {
+  background-color: #F6F4EF !important;
+}
+
+html[data-theme="light"] .bg-gradient-to-b.from-\[\#050811\] {
+  background-image: linear-gradient(to bottom, #F6F4EF, #EEEAE0, #F4F0E8) !important;
+}
+
+html[data-theme="light"] .bg-gradient-to-b.from-\[\#03060E\] {
+  background-image: linear-gradient(to bottom, #F6F4EF, #F0ECE2, #F6F4EF) !important;
+}
+
+html[data-theme="light"] .bg-\[\#070B14\]\/95,
+html[data-theme="light"] .bg-\[\#070B14\]\/98,
+html[data-theme="light"] .bg-\[\#080D1A\]\/75,
+html[data-theme="light"] .bg-\[\#090F1E\]\/80,
+html[data-theme="light"] .bg-\[\#090F1E\]\/85,
+html[data-theme="light"] .bg-\[\#090F1E\]\/90,
+html[data-theme="light"] .bg-\[\#070C18\],
+html[data-theme="light"] .bg-\[\#070C18\]\/80,
+html[data-theme="light"] .bg-\[\#070C18\]\/90,
+html[data-theme="light"] .bg-\[\#0D1528\],
+html[data-theme="light"] .bg-\[\#0D1528\]\/60,
+html[data-theme="light"] .bg-\[\#0A0E1A\] {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #12151C !important;
+}
+
+html[data-theme="light"] input.bg-\[\#070C18\],
+html[data-theme="light"] input.bg-\[\#050811\] {
+  background-color: #FFFFFF !important;
+  color: #12151C !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+
+html[data-theme="light"] .text-\[\#EAE6DF\],
+html[data-theme="light"] .text-\[\#F5F3ED\],
+html[data-theme="light"] .text-\[\#F7F5EE\],
+html[data-theme="light"] .text-white {
+  color: #12151C !important;
+}
+
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-300 {
+  color: #2D3748 !important;
+}
+
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: #5A6475 !important;
+}
+
+html[data-theme="light"] .border-white\/10,
+html[data-theme="light"] .border-white\/15,
+html[data-theme="light"] .border-white\/20,
+html[data-theme="light"] .border-white\/\[0\.08\],
+html[data-theme="light"] .border-white\/\[0\.06\],
+html[data-theme="light"] .border-white\/\[0\.04\] {
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+html[data-theme="light"] .bg-white\/\[0\.02\],
+html[data-theme="light"] .bg-white\/\[0\.04\],
+html[data-theme="light"] .bg-white\/\[0\.05\],
+html[data-theme="light"] .bg-white\/\[0\.06\],
+html[data-theme="light"] .bg-white\/\[0\.015\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+html[data-theme="light"] .mix-blend-screen {
+  mix-blend-mode: multiply !important;
+  opacity: 0.28 !important;
 }
 
 /* Custom smooth glow animations */

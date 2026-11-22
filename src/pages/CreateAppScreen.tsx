@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS, type PresetAppItem } from '../components/BrandIcons';
+import ThemeToggle from '../components/ThemeToggle';
 
 export type { PresetAppItem };
 
@@ -376,7 +377,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
       </div>
 
       {/* --- Top Navigation Bar --- */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-16 pt-8 pb-4 flex items-center justify-between">
+      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -392,9 +393,12 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-blue-400/90 font-medium bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full backdrop-blur-sm">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>App Builder</span>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-blue-400/90 font-medium bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full backdrop-blur-sm">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>App Builder</span>
+          </div>
         </div>
       </header>
 
@@ -416,8 +420,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
         {/* --- Form Container --- */}
         <div className="flex flex-col space-y-8">
           {/* CARD 1: App Identity & Web Link */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
-            <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+            <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
               <Globe className="w-4 h-4 text-blue-400" />
               <span>1. App Identity & Web Link</span>
             </h3>
@@ -425,7 +429,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {/* App Name */}
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-400 tracking-wide">
+                <label className="block text-xs font-medium text-slate-300 tracking-wide">
                   Application Name
                 </label>
                 <input
@@ -433,14 +437,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   value={appName}
                   onChange={(e) => setAppName(e.target.value)}
                   placeholder="e.g. Gmail, Figma, Claude, WhatsApp"
-                  className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
+                  className="w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all"
                 />
               </div>
 
               {/* Target Web URL */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-slate-400 tracking-wide">
+                  <label className="block text-xs font-medium text-slate-300 tracking-wide">
                     Target Web URL
                   </label>
                   {testNotice ? (
@@ -449,7 +453,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       <span>{testNotice}</span>
                     </span>
                   ) : (
-                    <span className="text-[10px] text-slate-500">Opens in isolated WebView2</span>
+                    <span className="text-[10px] text-slate-400">Opens in isolated WebView2</span>
                   )}
                 </div>
 
@@ -459,7 +463,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     value={appUrl}
                     onChange={(e) => setAppUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all pr-44 font-mono text-xs"
+                    className="w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all pr-44 font-mono text-xs"
                   />
 
                   {/* Interactive Incognito Test Button */}
@@ -480,14 +484,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 2: 35+ Animated Brand Icons + Custom Icon Upload (Pinterest-Inspired Luxury Grid) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.06]">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.08]">
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-400" />
                   <span>2. Select App Icon or Upload Custom (35+ Brand Icons)</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-300 mt-1">
                   Choose an authentic brand vector icon or upload your personal desktop icon.
                 </p>
               </div>
@@ -500,7 +504,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search 35+ apps (e.g. Figma, Claude)..."
-                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-blue-400 transition-all"
+                  className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -516,7 +520,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
 
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 shrink-0 mr-1" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
               {CATEGORIES.map((cat) => {
                 const count =
                   cat === 'All'
@@ -530,7 +534,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     onClick={() => setSelectedCategory(cat)}
                     className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
                       ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
-                      : 'bg-white/[0.02] text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] border border-transparent'
+                      : 'bg-[#070C18] text-slate-300 hover:text-white hover:bg-[#0D1528] border border-white/10'
                       }`}
                   >
                     <span>{cat}</span>
@@ -552,7 +556,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 onClick={() => fileInputRef.current?.click()}
                 className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
                   ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
-                  : 'bg-white/[0.015] border-white/20 hover:border-blue-400/60 hover:bg-white/[0.04]'
+                  : 'bg-[#070C18]/90 border-white/20 hover:border-blue-400/60 hover:bg-[#0D1528]'
                   }`}
               >
                 <input
@@ -599,12 +603,12 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     onClick={() => handleSelectPreset(preset)}
                     className="relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden"
                     style={{
-                      borderColor: isSelected ? preset.color : 'rgba(255, 255, 255, 0.08)',
+                      borderColor: isSelected ? preset.color : 'rgba(255, 255, 255, 0.12)',
                       backgroundColor: isSelected
-                        ? 'rgba(255, 255, 255, 0.05)'
-                        : 'rgba(255, 255, 255, 0.015)',
+                        ? 'rgba(59, 130, 246, 0.15)'
+                        : 'rgba(7, 12, 24, 0.85)',
                       boxShadow: isSelected
-                        ? `0 0 24px -2px ${preset.color}44, 0 8px 16px -4px rgba(0,0,0,0.6)`
+                        ? `0 0 24px -2px ${preset.color}55, 0 8px 16px -4px rgba(0,0,0,0.6)`
                         : undefined,
                     }}
                   >
@@ -612,7 +616,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     <div
                       className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
                       style={{
-                        background: `radial-gradient(circle at 50% 0%, ${preset.color}15 0%, transparent 75%)`,
+                        background: `radial-gradient(circle at 50% 0%, ${preset.color}20 0%, transparent 75%)`,
                       }}
                     />
 
@@ -620,10 +624,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     <div
                       className="w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-lg relative z-10"
                       style={{
-                        backgroundColor: '#0A0E1A',
+                        backgroundColor: '#070C18',
                         border: isSelected
                           ? `1.5px solid ${preset.color}`
-                          : '1px solid rgba(255,255,255,0.12)',
+                          : '1px solid rgba(255,255,255,0.15)',
                       }}
                     >
                       <IconComponent className="w-7 h-7" />
@@ -631,10 +635,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
 
                     {/* Label & Category */}
                     <div className="flex flex-col items-center relative z-10 w-full mt-2">
-                      <span className="text-xs font-medium text-slate-200 group-hover:text-white truncate max-w-full">
+                      <span className="text-xs font-medium text-slate-100 group-hover:text-white truncate max-w-full">
                         {preset.name}
                       </span>
-                      <span className="text-[10px] text-slate-500 font-mono tracking-tight mt-0.5 truncate max-w-full">
+                      <span className="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 truncate max-w-full">
                         {preset.category}
                       </span>
                     </div>
@@ -654,21 +658,21 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
             </div>
 
             {filteredPresets.length === 0 && (
-              <div className="py-8 text-center text-slate-500 text-xs">
+              <div className="py-8 text-center text-slate-400 text-xs">
                 No apps found matching "{searchQuery}". You can upload a custom icon above or enter any custom URL.
               </div>
             )}
           </div>
 
           {/* CARD 3: Launch Option Selection (Option 1 vs Option 2) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-400" />
                   <span>3. Choose Launch Engine (Option 1 vs Option 2)</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-300 mt-1">
                   Select whether to open in Chrome/Edge or in Taskapp's standalone browser shell with persistent login.
                 </p>
               </div>
@@ -681,7 +685,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 onClick={() => setLaunchMode('system_browser')}
                 className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
                   ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
-                  : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -694,16 +698,16 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       <span>Option 1: Open in Chrome / Edge</span>
                     </h4>
                   </div>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">
+                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/10 border border-white/15 text-slate-200">
                     System Browser
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed font-light">
+                <p className="text-xs text-slate-200 leading-relaxed font-normal">
                   Opens this app in your regular <span className="text-white font-medium">Google Chrome</span> or <span className="text-white font-medium">Microsoft Edge</span> browser.
                 </p>
 
-                <div className="pt-2 border-t border-white/[0.06] text-[11px] text-slate-400 flex items-center gap-2">
+                <div className="pt-2 border-t border-white/[0.08] text-[11px] text-slate-300 flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
                   <span>Uses your default browser tabs, bookmarks, and regular browser profiles.</span>
                 </div>
@@ -714,7 +718,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 onClick={() => setLaunchMode('standalone_app')}
                 className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
                   ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
-                  : 'bg-white/[0.015] border-white/10 hover:border-white/25 hover:bg-white/[0.03]'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -783,7 +787,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 sm:p-4 rounded-xl bg-[#070C18]/90 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         {/* Left: Account label text input */}
                         <div className="flex items-center gap-3 flex-1">
@@ -793,14 +797,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                               value={prof.label}
                               onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
                               placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
-                              className="w-full px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-400"
+                              className="w-full px-3 py-1.5 rounded-lg bg-[#050811] border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
                             />
                           </div>
                         </div>
 
                         {/* Right: Color badge picker + Delete */}
                         <div className="flex items-center gap-3 self-end sm:self-auto">
-                          <div className="flex items-center gap-1.5 bg-black/30 px-2 py-1 rounded-lg border border-white/5">
+                          <div className="flex items-center gap-1.5 bg-black/40 px-2 py-1 rounded-lg border border-white/10">
                             {PROFILE_COLOR_PALETTE.map((c) => (
                               <button
                                 key={c.hex}
@@ -820,7 +824,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                             type="button"
                             onClick={() => handleDeleteProfile(prof.id)}
                             disabled={profiles.length <= 1}
-                            className="p-1.5 rounded-md text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
                             title="Delete account"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -832,15 +836,15 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
                   <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
                 </div>
                 <div className="space-y-1">
                   <h5 className="text-xs font-semibold text-emerald-300">
                     Single Account Mode (Auto-Saved Login)
                   </h5>
-                  <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
                     No manual account setup needed here. When you launch this standalone app for the first time, simply sign in once with your account. Taskapp automatically remembers your login session permanently for all future launches.
                   </p>
                 </div>
@@ -848,16 +852,15 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
             )}
           </div>
 
-          {/* CARD 4: Windows Taskbar Pinning Option */}
           {/* CARD 4: App Security & PIN Typer (Custom 4-Digit or 6-Digit PIN) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
                   <Lock className="w-4 h-4 text-amber-400" />
                   <span>4. App Security & PIN Typer</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-300 mt-1">
                   Require a custom 4-digit or 6-digit security PIN before launching this app.
                 </p>
               </div>
@@ -880,7 +883,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 }}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === 'none'
                   ? 'bg-slate-800/40 border-slate-400 shadow-md ring-1 ring-slate-400/50'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <div className="flex items-center justify-between">
@@ -890,7 +893,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   </div>
                   <ShieldOff className="w-4 h-4 text-slate-400" />
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
                   Direct launch with no PIN verification prompt.
                 </p>
               </div>
@@ -904,7 +907,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 }}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '4_digit'
                   ? 'bg-amber-600/15 border-amber-400 shadow-md shadow-amber-500/10 ring-1 ring-amber-400'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <div className="flex items-center justify-between">
@@ -914,7 +917,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   </div>
                   <KeyRound className="w-4 h-4 text-amber-400" />
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
                   Quick 4-number passcode (e.g. 1 2 3 4) for fast access.
                 </p>
               </div>
@@ -927,7 +930,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 }}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '6_digit'
                   ? 'bg-emerald-600/15 border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <div className="flex items-center justify-between">
@@ -937,7 +940,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   </div>
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed font-light">
+                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
                   Maximum security 6-number passcode (e.g. 1 2 3 4 5 6).
                 </p>
               </div>
@@ -972,10 +975,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       <div
                         key={idx}
                         className={`w-11 h-14 sm:w-13 sm:h-16 rounded-xl border flex items-center justify-center text-lg sm:text-xl font-bold font-mono transition-all duration-200 ${isFilled
-                          ? 'bg-amber-500/10 border-amber-400/80 text-amber-200 shadow-lg shadow-amber-500/20'
+                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
                           : isCurrent
-                            ? 'bg-white/[0.06] border-white/40 ring-2 ring-amber-400/50 animate-pulse text-slate-500'
-                            : 'bg-white/[0.02] border-white/10 text-slate-600'
+                            ? 'bg-[#0D1528] border-amber-400 ring-2 ring-amber-400/50 animate-pulse text-amber-300'
+                            : 'bg-[#070C18] border-white/20 text-slate-500'
                           }`}
                       >
                         {isFilled ? (showPin ? digit : '●') : ''}
@@ -1016,7 +1019,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       key={num}
                       type="button"
                       onClick={() => handleDialPadPress(num.toString())}
-                      className="h-12 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                      className="h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                     >
                       {num}
                     </button>
@@ -1025,14 +1028,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     type="button"
                     onClick={handleDialPadClear}
                     title="Clear All"
-                    className="h-12 rounded-xl bg-white/[0.02] hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-xs font-medium text-slate-400 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                    className="h-12 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/20 border border-white/15 hover:border-red-400/40 text-xs font-medium text-slate-300 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                   >
                     Clear
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDialPadPress('0')}
-                    className="h-12 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+                    className="h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
                   >
                     0
                   </button>
@@ -1040,7 +1043,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     type="button"
                     onClick={handleDialPadBackspace}
                     title="Backspace"
-                    className="h-12 rounded-xl bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 text-slate-400 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+                    className="h-12 rounded-xl bg-[#0D1528]/60 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
                   >
                     <Delete className="w-4 h-4" />
                   </button>
@@ -1056,14 +1059,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 5: Windows Taskbar Pinning Option */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#080D1A]/75 border border-white/10 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-300 flex items-center gap-2">
+                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
                   <Pin className="w-4 h-4 text-blue-400" />
                   <span>5. Windows Taskbar Pinning</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-slate-300 mt-1">
                   Do you want to generate a Windows shortcut to pin this app directly to your taskbar?
                 </p>
               </div>
@@ -1075,7 +1078,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 onClick={() => setPinToTaskbar(true)}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
                   ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <Radio
@@ -1088,7 +1091,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       Recommended
                     </span>
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
                     Automatically creates <code className="text-blue-300 bg-blue-950/50 px-1 py-0.5 rounded">{appName}.lnk</code> on your Desktop so you can right-click and choose "Pin to taskbar".
                   </p>
                 </div>
@@ -1099,7 +1102,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 onClick={() => setPinToTaskbar(false)}
                 className={`p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
                   ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                  : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
               >
                 <Radio
@@ -1109,7 +1112,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   <h4 className="text-xs font-medium text-white">
                     <span>No, Keep in Studio Only</span>
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
                     Save this app inside Taskapp Studio without generating a Desktop shortcut. You can always pin it later.
                   </p>
                 </div>
