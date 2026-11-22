@@ -11,7 +11,14 @@ pub fn create_app_shortcut(
 ) -> Result<String, String> {
     let exe_path = std::env::current_exe().map_err(|e| e.to_string())?;
     let desktop_dir = app.path().desktop_dir().map_err(|e| e.to_string())?;
-    let lnk_path = desktop_dir.join(format!("{}.lnk", app_name));
+    let safe_name: String = app_name
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+            _ => c,
+        })
+        .collect();
+    let lnk_path = desktop_dir.join(format!("{}.lnk", safe_name));
 
     let mut sl = mslnk::ShellLink::new(&exe_path).map_err(|e| e.to_string())?;
     sl.set_arguments(Some(format!("--app={}", app_id)));

@@ -26,7 +26,13 @@ pub async fn launch_profile(
 
     fs::create_dir_all(&session_dir).map_err(|e| e.to_string())?;
 
-    let parsed_url = url.parse::<Url>().map_err(|e| e.to_string())?;
+    let target_url = if !url.starts_with("http://") && !url.starts_with("https://") {
+        format!("https://{}", url)
+    } else {
+        url
+    };
+
+    let parsed_url = target_url.parse::<Url>().map_err(|e| e.to_string())?;
 
     let window = WebviewWindowBuilder::new(&app, &window_label, WebviewUrl::External(parsed_url))
         .title(format!("{} — {}", app_name, profile_label))
@@ -91,7 +97,7 @@ pub async fn open_picker_popup(app: AppHandle, app_id: String) -> Result<(), Str
         WebviewUrl::App(route.into()),
     )
     .title("Select Account")
-    .inner_size(280.0, 320.0)
+    .inner_size(340.0, 440.0)
     .position(spawn_x, spawn_y)
     .decorations(false)
     .always_on_top(true)
@@ -119,23 +125,221 @@ pub fn close_picker_popup(app: AppHandle) {
     }
 }
 
+pub fn simple_percent_encode(input: &str) -> String {
+    let mut out = String::new();
+    for byte in input.bytes() {
+        if byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_' || byte == b'.' || byte == b'~' {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{:02X}", byte));
+        }
+    }
+    out
+}
+
+pub fn prepare_account_url(url: &str, email: Option<&str>) -> String {
+    let mut target = url.trim().to_string();
+    if !target.starts_with("http://") && !target.starts_with("https://") {
+        target = format!("https://{}", target);
+    }
+
+    if let Some(em) = email {
+        let clean_email = em.trim();
+        if !clean_email.is_empty() {
+            let lower = target.to_lowercase();
+            // Google services: use AccountChooser or authuser
+            if lower.contains("google.com") || lower.contains("gmail.com") || lower.contains("youtube.com") {
+                let encoded_email = simple_percent_encode(clean_email);
+                if lower.contains("mail.google.com") {
+                    let mail_url = format!("https://mail.google.com/mail/u/?authuser={}", encoded_email);
+                    return format!(
+                        "https://accounts.google.com/AccountChooser?Email={}&continue={}",
+                        encoded_email,
+                        simple_percent_encode(&mail_url)
+                    );
+                } else if lower.contains("drive.google.com") {
+                    let drive_url = format!("https://drive.google.com/drive/u/?authuser={}", encoded_email);
+                    return format!(
+                        "https://accounts.google.com/AccountChooser?Email={}&continue={}",
+                        encoded_email,
+                        simple_percent_encode(&drive_url)
+                    );
+                } else {
+                    return format!(
+                        "https://accounts.google.com/AccountChooser?Email={}&continue={}",
+                        encoded_email,
+                        simple_percent_encode(&target)
+                    );
+                }
+            } else if lower.contains("live.com") || lower.contains("office.com") || lower.contains("microsoft.com") {
+                let sep = if target.contains('?') { '&' } else { '?' };
+                return format!("{}{}login_hint={}", target, sep, simple_percent_encode(clean_email));
+            }
+        }
+    }
+
+    target
+}
+
+#[cfg(target_os = "windows")]
+fn find_profile_directory(browser: &str, target_email: &str) -> Option<String> {
+    let local_appdata = std::env::var("LOCALAPPDATA").ok()?;
+    let subpath = if browser == "edge" {
+        r"Microsoft\Edge\User Data\Local State"
+    } else {
+        r"Google\Chrome\User Data\Local State"
+    };
+    let full_path = std::path::Path::new(&local_appdata).join(subpath);
+    if let Ok(content) = fs::read_to_string(full_path) {
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(&content) {
+            if let Some(info_cache) = json
+                .get("profile")
+                .and_then(|p| p.get("info_cache"))
+                .and_then(|i| i.as_object())
+            {
+                let email_lower = target_email.trim().to_lowercase();
+                for (dir_name, prof_val) in info_cache {
+                    let u_name = prof_val
+                        .get("user_name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_lowercase();
+                    let p_name = prof_val
+                        .get("name")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .trim()
+                        .to_lowercase();
+                    if u_name == email_lower || p_name == email_lower {
+                        return Some(dir_name.clone());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
+pub async fn launch_system_browser(
+    app: AppHandle,
+    url: String,
+    email: Option<String>,
+    browser: Option<String>,
+) -> Result<(), String> {
+    let final_url = prepare_account_url(&url, email.as_deref());
+    let chosen_browser = browser.unwrap_or_else(|| "chrome".to_string()).to_lowercase();
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::path::Path;
+        use std::process::Command;
+
+        let chrome_paths = [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ];
+        let edge_paths = [
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        ];
+
+        let mut launched = false;
+        let profile_dir = email
+            .as_deref()
+            .and_then(|em| find_profile_directory(&chosen_browser, em));
+
+        if chosen_browser == "edge" {
+            for path in &edge_paths {
+                if Path::new(path).exists() {
+                    let mut cmd = Command::new(path);
+                    if let Some(ref p_dir) = profile_dir {
+                        cmd.arg(format!("--profile-directory={}", p_dir));
+                    }
+                    cmd.arg(&final_url);
+                    if cmd.spawn().is_ok() {
+                        launched = true;
+                        break;
+                    }
+                }
+            }
+            if !launched {
+                for path in &chrome_paths {
+                    if Path::new(path).exists() {
+                        let mut cmd = Command::new(path);
+                        cmd.arg(&final_url);
+                        if cmd.spawn().is_ok() {
+                            launched = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        } else {
+            // Google Chrome by default
+            for path in &chrome_paths {
+                if Path::new(path).exists() {
+                    let mut cmd = Command::new(path);
+                    if let Some(ref p_dir) = profile_dir {
+                        cmd.arg(format!("--profile-directory={}", p_dir));
+                    }
+                    cmd.arg(&final_url);
+                    if cmd.spawn().is_ok() {
+                        launched = true;
+                        break;
+                    }
+                }
+            }
+            if !launched {
+                for path in &edge_paths {
+                    if Path::new(path).exists() {
+                        let mut cmd = Command::new(path);
+                        cmd.arg(&final_url);
+                        if cmd.spawn().is_ok() {
+                            launched = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if !launched {
+            let _ = Command::new("cmd").args(["/C", "start", "", &final_url]).spawn();
+        }
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = std::process::Command::new("open").arg(&final_url).spawn();
+    }
+
+    close_picker_popup(app);
+    Ok(())
+}
+
 pub async fn handle_app_trigger(app: AppHandle, app_id: String) -> Result<(), String> {
     let store = crate::storage::load_config(app.clone())?;
     let target_app = store.apps.into_iter().find(|a| a.id == app_id);
 
     match target_app {
         Some(config) => {
-            // Option 1: Open in default system browser (Chrome or Edge)
+            // Option 1: Chrome / Edge multi-account mode -> ALWAYS ask which account!
             if config.launch_mode.as_deref() == Some("system_browser") {
-                #[cfg(target_os = "windows")]
-                {
-                    use std::process::Command;
-                    let _ = Command::new("cmd").args(["/C", "start", &config.base_url]).spawn();
-                }
-                #[cfg(not(target_os = "windows"))]
-                {
-                    let _ = std::process::Command::new("open").arg(&config.base_url).spawn();
-                }
+                open_picker_popup(app, app_id).await?;
+                return Ok(());
+            }
+
+            // If PIN security is enabled or launch mode asks every time or multiple profiles exist:
+            let is_pin_enabled = config.pin_enabled.unwrap_or(false) && config.pin_code.is_some();
+            let is_ask_every_time = config.launch_mode.as_deref() == Some("ask_every_time");
+            let is_multi_profile = config.profiles.len() > 1
+                && config.launch_mode.as_deref() != Some("standalone_app")
+                && config.launch_mode.as_deref() != Some("default_profile");
+
+            if is_pin_enabled || is_ask_every_time || is_multi_profile {
+                open_picker_popup(app, app_id).await?;
                 return Ok(());
             }
 

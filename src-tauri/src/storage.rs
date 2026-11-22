@@ -3,6 +3,9 @@ use std::fs;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
+/// Maximum apps allowed for a single user (100 apps capacity)
+pub const MAX_APPS_LIMIT: usize = 100;
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AccountProfile {
     pub id: String,
@@ -19,6 +22,8 @@ pub struct WebAppConfig {
     pub icon_path: Option<String>,
     #[serde(default)]
     pub launch_mode: Option<String>,
+    #[serde(default)]
+    pub browser_preference: Option<String>,
     #[serde(default)]
     pub default_profile_id: Option<String>,
     #[serde(default)]
@@ -44,10 +49,18 @@ pub fn get_config_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub fn save_config(app: AppHandle, store: AppStore) -> Result<(), String> {
+pub fn save_config(app: AppHandle, mut store: AppStore) -> Result<(), String> {
+    // Support saving up to 100 apps for a single user cleanly
+    if store.apps.len() > MAX_APPS_LIMIT {
+        store.apps.truncate(MAX_APPS_LIMIT);
+    }
     let config_path = get_config_path(&app)?;
+    let temp_path = config_path.with_extension("tmp");
     let json = serde_json::to_string_pretty(&store).map_err(|e| e.to_string())?;
-    fs::write(config_path, json).map_err(|e| e.to_string())?;
+
+    // Atomic write via temporary file
+    fs::write(&temp_path, &json).map_err(|e| e.to_string())?;
+    fs::rename(&temp_path, &config_path).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -61,7 +74,8 @@ pub fn load_config(app: AppHandle) -> Result<AppStore, String> {
                 name: "Gmail".to_string(),
                 base_url: "https://mail.google.com".to_string(),
                 icon_path: None,
-                launch_mode: Some("ask_every_time".to_string()),
+                launch_mode: Some("system_browser".to_string()),
+                browser_preference: Some("ask_every_time".to_string()),
                 default_profile_id: None,
                 pin_enabled: Some(false),
                 pin_type: Some("none".to_string()),
@@ -87,7 +101,9 @@ pub fn load_config(app: AppHandle) -> Result<AppStore, String> {
     }
 
     let contents = fs::read_to_string(config_path).map_err(|e| e.to_string())?;
-    let store: AppStore = serde_json::from_str(&contents).map_err(|e| e.to_string())?;
+    let mut store: AppStore = serde_json::from_str(&contents).map_err(|e| e.to_string())?;
+    if store.apps.len() > MAX_APPS_LIMIT {
+        store.apps.truncate(MAX_APPS_LIMIT);
+    }
     Ok(store)
 }
-

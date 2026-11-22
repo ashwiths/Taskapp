@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./light-theme.css";
 
 @theme {
   --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
@@ -115,88 +116,6 @@ html.theme-fade *::after {
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
-}
-
-/* --- LIGHT THEME EDITORIAL LUXURY OVERRIDES --- */
-html[data-theme="light"] body {
-  background-color: #F6F4EF;
-  color: #12151C;
-}
-
-html[data-theme="light"] .bg-\[\#03060E\],
-html[data-theme="light"] .bg-\[\#050811\],
-html[data-theme="light"] .bg-\[\#04060E\] {
-  background-color: #F6F4EF !important;
-}
-
-html[data-theme="light"] .bg-gradient-to-b.from-\[\#050811\] {
-  background-image: linear-gradient(to bottom, #F6F4EF, #EEEAE0, #F4F0E8) !important;
-}
-
-html[data-theme="light"] .bg-gradient-to-b.from-\[\#03060E\] {
-  background-image: linear-gradient(to bottom, #F6F4EF, #F0ECE2, #F6F4EF) !important;
-}
-
-html[data-theme="light"] .bg-\[\#070B14\]\/95,
-html[data-theme="light"] .bg-\[\#070B14\]\/98,
-html[data-theme="light"] .bg-\[\#080D1A\]\/75,
-html[data-theme="light"] .bg-\[\#090F1E\]\/80,
-html[data-theme="light"] .bg-\[\#090F1E\]\/85,
-html[data-theme="light"] .bg-\[\#090F1E\]\/90,
-html[data-theme="light"] .bg-\[\#070C18\],
-html[data-theme="light"] .bg-\[\#070C18\]\/80,
-html[data-theme="light"] .bg-\[\#070C18\]\/90,
-html[data-theme="light"] .bg-\[\#0D1528\],
-html[data-theme="light"] .bg-\[\#0D1528\]\/60,
-html[data-theme="light"] .bg-\[\#0A0E1A\] {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  color: #12151C !important;
-}
-
-html[data-theme="light"] input.bg-\[\#070C18\],
-html[data-theme="light"] input.bg-\[\#050811\] {
-  background-color: #FFFFFF !important;
-  color: #12151C !important;
-  border-color: rgba(0, 0, 0, 0.15) !important;
-}
-
-html[data-theme="light"] .text-\[\#EAE6DF\],
-html[data-theme="light"] .text-\[\#F5F3ED\],
-html[data-theme="light"] .text-\[\#F7F5EE\],
-html[data-theme="light"] .text-white {
-  color: #12151C !important;
-}
-
-html[data-theme="light"] .text-slate-200,
-html[data-theme="light"] .text-slate-300 {
-  color: #2D3748 !important;
-}
-
-html[data-theme="light"] .text-slate-400,
-html[data-theme="light"] .text-slate-500 {
-  color: #5A6475 !important;
-}
-
-html[data-theme="light"] .border-white\/10,
-html[data-theme="light"] .border-white\/15,
-html[data-theme="light"] .border-white\/20,
-html[data-theme="light"] .border-white\/\[0\.08\],
-html[data-theme="light"] .border-white\/\[0\.06\],
-html[data-theme="light"] .border-white\/\[0\.04\] {
-  border-color: rgba(0, 0, 0, 0.12) !important;
-}
-
-html[data-theme="light"] .bg-white\/\[0\.02\],
-html[data-theme="light"] .bg-white\/\[0\.04\],
-html[data-theme="light"] .bg-white\/\[0\.05\],
-html[data-theme="light"] .bg-white\/\[0\.06\],
-html[data-theme="light"] .bg-white\/\[0\.015\] {
-  background-color: rgba(0, 0, 0, 0.04) !important;
-}
-
-html[data-theme="light"] .mix-blend-screen {
-  mix-blend-mode: multiply !important;
-  opacity: 0.28 !important;
 }
 
 /* Custom smooth glow animations */

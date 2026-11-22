@@ -47,8 +47,8 @@ type ActiveFrame = Omit<InkFrame, 'progress' | 'radius' | 'time' | 'cleanup'>;
  */
 export class InkTransition {
   private readonly renderer: InkRenderer | null;
-  private readonly toggleButton: HTMLButtonElement | null;
-  private readonly icon: ThemeIcon | null;
+  private toggleButton: HTMLButtonElement | null;
+  private icon: ThemeIcon | null;
   private readonly state = { progress: 0, time: 0 };
   private tween: gsap.core.Tween | null = null;
   private fade: gsap.core.Tween | null = null;
@@ -61,6 +61,27 @@ export class InkTransition {
   private capturing = false;
   private captureQueued = false;
   private resizeTimer = 0;
+
+  getActiveToggle(): HTMLButtonElement | null {
+    if (this.toggleButton && this.toggleButton.isConnected) {
+      return this.toggleButton;
+    }
+    const btn = document.querySelector<HTMLButtonElement>('#theme-toggle, .theme-toggle, [data-ink-live]');
+    this.toggleButton = btn;
+    return btn;
+  }
+
+  getActiveIcon(): ThemeIcon | null {
+    const btn = this.getActiveToggle();
+    if (!btn) return null;
+    if (this.icon && this.toggleButton === btn && btn.isConnected) {
+      return this.icon;
+    }
+    this.toggleButton = btn;
+    this.icon = new ThemeIcon(btn);
+    this.icon.set(getTheme());
+    return this.icon;
+  }
 
   constructor(canvas: HTMLCanvasElement, toggleButton: HTMLButtonElement | null, opts: { webgl?: boolean } = {}) {
     this.toggleButton = toggleButton;
@@ -140,6 +161,8 @@ export class InkTransition {
       from = frozen && renderer.freeze(frozen) ? 'composite' : getTheme();
     }
 
+    const activeToggle = this.getActiveToggle();
+    const activeIcon = this.getActiveIcon();
     const center = point ?? this.toggleCenter();
     const maxDist = farthestCorner(center);
     const frameSeed = seed ?? randomSeed();
@@ -148,16 +171,16 @@ export class InkTransition {
     this.state.progress = 0;
     this.state.time = 0;
 
-    const chromeFrom = this.icon?.readChrome();
+    const chromeFrom = activeIcon?.readChrome();
     renderer.resize(scale);
     this.draw();
     // Same task: the overlay (showing "from") and the flipped DOM hit the screen together.
     gsap.set(renderer.canvas, { opacity: 1 });
     renderer.canvas.classList.add('is-active');
-    applyTheme(to, this.toggleButton);
+    applyTheme(to, activeToggle);
 
     const duration = inkParams.duration;
-    this.icon?.morphTo(to, {
+    activeIcon?.morphTo(to, {
       duration,
       ease: EASE,
       timeScale: inkParams.timeScale,
@@ -188,10 +211,12 @@ export class InkTransition {
     if (!last) return false;
     window.clearTimeout(this.replayTimer);
     this.cancel();
-    this.icon?.kill();
+    const activeToggle = this.getActiveToggle();
+    const activeIcon = this.getActiveIcon();
+    activeIcon?.kill();
     if (getTheme() !== last.from) {
-      applyTheme(last.from, this.toggleButton);
-      this.icon?.set(last.from);
+      applyTheme(last.from, activeToggle);
+      activeIcon?.set(last.from);
     }
     this.replayTimer = window.setTimeout(() => this.toggle(last.point, last.seed), REPLAY_HOLD_MS);
     return true;
@@ -253,11 +278,13 @@ export class InkTransition {
     const motion = !reducedMotion.matches;
     root.classList.add('theme-fade');
     root.style.setProperty('--theme-fade', `${CSS_FADE_S}s`);
-    applyTheme(to, this.toggleButton);
+    const activeToggle = this.getActiveToggle();
+    const activeIcon = this.getActiveIcon();
+    applyTheme(to, activeToggle);
     if (motion) {
-      this.icon?.morphTo(to, { duration: CSS_FADE_S * 1.6, ease: 'power2.inOut', timeScale: 1 });
+      activeIcon?.morphTo(to, { duration: CSS_FADE_S * 1.6, ease: 'power2.inOut', timeScale: 1 });
     } else {
-      this.icon?.set(to);
+      activeIcon?.set(to);
     }
     window.clearTimeout(this.cssFadeTimer);
     this.cssFadeTimer = window.setTimeout(() => {
@@ -279,8 +306,9 @@ export class InkTransition {
   }
 
   private toggleCenter(): Point {
-    const r = this.toggleButton?.getBoundingClientRect();
-    if (!r) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const activeToggle = this.getActiveToggle();
+    const r = activeToggle?.getBoundingClientRect();
+    if (!r || (r.width === 0 && r.height === 0)) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 

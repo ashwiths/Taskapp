@@ -66,7 +66,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
   const progressPercent = ((10 - secondsRemaining) / 10) * 100;
 
   return (
-    <div className="relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
+    <div className="app-page-root relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Background Layer */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <img
@@ -76,7 +76,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
+        <div className="page-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
 
       {/* --- Top Navigation Header --- */}
@@ -135,7 +135,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.15 }}
-          className="w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
+          className="success-overview-card w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
         >
           {/* Top highlight beam */}
           <div
@@ -150,10 +150,9 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             <div className="flex items-center gap-4">
               {/* App Icon */}
               <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center p-2.5 shadow-lg relative shrink-0"
+                className="success-icon-box w-14 h-14 rounded-xl flex items-center justify-center p-2.5 shadow-lg relative shrink-0 border"
                 style={{
-                  backgroundColor: '#070C18',
-                  border: `1.5px solid ${brandColor}55`,
+                  borderColor: `${brandColor}55`,
                   boxShadow: `0 0 20px -4px ${brandColor}33`,
                 }}
               >
@@ -196,7 +195,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           {/* Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {/* Launch Behavior */}
-            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
+            <div className="success-detail-box p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Radio className="w-3.5 h-3.5 text-blue-400" />
                 <span>Launch Policy</span>
@@ -209,7 +208,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             </div>
 
             {/* Configured Accounts Count */}
-            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
+            <div className="success-detail-box p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 <Layers className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Account Setup</span>
@@ -222,7 +221,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             </div>
 
             {/* PIN Security Status */}
-            <div className="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
+            <div className="success-detail-box p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider flex items-center gap-1.5 font-medium">
                 {app.pin_enabled ? (
                   <Lock className="w-3.5 h-3.5 text-amber-400" />
@@ -277,7 +276,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="w-full max-w-md rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-5 space-y-3.5 text-center shadow-xl"
+          className="success-timer-card w-full max-w-md rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-5 space-y-3.5 text-center shadow-xl"
         >
           <div className="flex items-center justify-between text-xs text-slate-200 font-medium">
             <span className="flex items-center gap-1.5 text-slate-300">
@@ -329,7 +328,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           <button
             type="button"
             onClick={onCreateAnother}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer bg-[#090F1E]/80 hover:bg-[#0D1528]"
+            className="btn-secondary-surface w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-xl border border-white/15 hover:border-white/30 text-slate-200 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer bg-[#090F1E]/80 hover:bg-[#0D1528]"
           >
             <Plus className="w-3.5 h-3.5 text-slate-400" />
             <span>Create Another (Now)</span>

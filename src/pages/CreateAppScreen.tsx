@@ -54,6 +54,7 @@ export interface NewAppPayload {
   baseUrl: string;
   iconPath?: string;
   launchMode: 'system_browser' | 'standalone_app' | string;
+  browserPreference?: 'chrome' | 'edge' | 'ask_every_time';
   defaultProfileId?: string;
   pin_enabled?: boolean;
   pin_type?: '4_digit' | '6_digit' | 'none';
@@ -65,6 +66,8 @@ export interface NewAppPayload {
 interface CreateAppScreenProps {
   onBack: () => void;
   onSave: (app: NewAppPayload) => void;
+  currentAppCount?: number;
+  maxApps?: number;
 }
 
 const CATEGORIES = [
@@ -87,7 +90,12 @@ async function safeInvoke<T>(cmd: string, args?: Record<string, unknown>): Promi
   }
 }
 
-export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave }) => {
+export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
+  onBack,
+  onSave,
+  currentAppCount = 0,
+  maxApps = 100,
+}) => {
   // App Core Identity
   const [appName, setAppName] = useState('Gmail');
   const [appUrl, setAppUrl] = useState('https://mail.google.com');
@@ -107,7 +115,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Launch Engine: Option 1 ("system_browser") vs Option 2 ("standalone_app")
-  const [launchMode, setLaunchMode] = useState<'system_browser' | 'standalone_app'>('standalone_app');
+  const [launchMode, setLaunchMode] = useState<'system_browser' | 'standalone_app'>('system_browser');
+  const [browserPreference, setBrowserPreference] = useState<'chrome' | 'edge' | 'ask_every_time'>('ask_every_time');
 
   // Taskbar Pinning choice ("whether is want to pin in the task bar")
   const [pinToTaskbar, setPinToTaskbar] = useState<boolean>(true);
@@ -316,6 +325,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   const handleSaveApp = () => {
     if (!appName.trim() || !appUrl.trim()) return;
 
+    if (currentAppCount >= maxApps) {
+      alert(`Capacity limit reached: You have already saved ${maxApps} apps. Please remove an app from the studio dashboard to add a new one.`);
+      return;
+    }
+
     // Validate PIN if PIN lock is selected
     if (pinType !== 'none') {
       if (pinCode.length !== pinLength) {
@@ -351,6 +365,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
       baseUrl: validatedUrl,
       iconPath: isUsingCustomIcon && customIconPreview ? customIconPreview : undefined,
       launchMode,
+      browserPreference: launchMode === 'system_browser' ? browserPreference : undefined,
       defaultProfileId: launchMode === 'standalone_app' ? finalProfiles[0].id : selectedDefaultProfId,
       pin_enabled: pinType !== 'none',
       pin_type: pinType,
@@ -363,7 +378,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
   };
 
   return (
-    <div className="relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
+    <div className="app-page-root relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Image Layer */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <img
@@ -373,7 +388,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
+        <div className="page-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
 
       {/* --- Top Navigation Bar --- */}
@@ -397,7 +412,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           <ThemeToggle />
           <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-blue-400/90 font-medium bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full backdrop-blur-sm">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>App Builder</span>
+            <span>App {Math.min(currentAppCount + 1, maxApps)} of {maxApps}</span>
           </div>
         </div>
       </header>
@@ -420,7 +435,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
         {/* --- Form Container --- */}
         <div className="flex flex-col space-y-8">
           {/* CARD 1: App Identity & Web Link */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
               <Globe className="w-4 h-4 text-blue-400" />
               <span>1. App Identity & Web Link</span>
@@ -437,7 +452,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   value={appName}
                   onChange={(e) => setAppName(e.target.value)}
                   placeholder="e.g. Gmail, Figma, Claude, WhatsApp"
-                  className="w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all"
+                  className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all"
                 />
               </div>
 
@@ -463,7 +478,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     value={appUrl}
                     onChange={(e) => setAppUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all pr-44 font-mono text-xs"
+                    className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all pr-44 font-mono text-xs"
                   />
 
                   {/* Interactive Incognito Test Button */}
@@ -484,7 +499,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 2: 35+ Animated Brand Icons + Custom Icon Upload (Pinterest-Inspired Luxury Grid) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
@@ -504,7 +519,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search 35+ apps (e.g. Figma, Claude)..."
-                  className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
+                  className="app-form-input w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
                 />
                 {searchQuery && (
                   <button
@@ -554,7 +569,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               {/* Tile 0: Custom Icon Upload */}
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
+                className={`custom-icon-tile relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
                   ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
                   : 'bg-[#070C18]/90 border-white/20 hover:border-blue-400/60 hover:bg-[#0D1528]'
                   }`}
@@ -601,16 +616,20 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                     key={preset.id}
                     type="button"
                     onClick={() => handleSelectPreset(preset)}
-                    className="relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden"
-                    style={{
-                      borderColor: isSelected ? preset.color : 'rgba(255, 255, 255, 0.12)',
-                      backgroundColor: isSelected
-                        ? 'rgba(59, 130, 246, 0.15)'
-                        : 'rgba(7, 12, 24, 0.85)',
-                      boxShadow: isSelected
-                        ? `0 0 24px -2px ${preset.color}55, 0 8px 16px -4px rgba(0,0,0,0.6)`
-                        : undefined,
-                    }}
+                    className={`preset-item-card relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden ${
+                      isSelected
+                        ? 'border-blue-500 bg-blue-500/15 shadow-lg'
+                        : 'border-white/10 bg-[#070C18]/85 hover:border-white/25'
+                    }`}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: preset.color,
+                            backgroundColor: `${preset.color}15`,
+                            boxShadow: `0 0 24px -2px ${preset.color}55, 0 8px 16px -4px rgba(0,0,0,0.6)`,
+                          }
+                        : undefined
+                    }
                   >
                     {/* Background glow sheen */}
                     <div
@@ -622,13 +641,16 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
 
                     {/* Vector Brand Logo Container */}
                     <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-lg relative z-10"
-                      style={{
-                        backgroundColor: '#070C18',
-                        border: isSelected
-                          ? `1.5px solid ${preset.color}`
-                          : '1px solid rgba(255,255,255,0.15)',
-                      }}
+                      className={`preset-icon-container w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-lg relative z-10 border bg-[#070C18] ${
+                        isSelected ? '' : 'border-white/15'
+                      }`}
+                      style={
+                        isSelected
+                          ? {
+                              borderColor: preset.color,
+                            }
+                          : undefined
+                      }
                     >
                       <IconComponent className="w-7 h-7" />
                     </div>
@@ -665,7 +687,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 3: Launch Option Selection (Option 1 vs Option 2) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
@@ -683,7 +705,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
               {/* Option 1: Open in Google Chrome / Microsoft Edge */}
               <div
                 onClick={() => setLaunchMode('system_browser')}
-                className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
+                className={`launch-mode-card p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
                   ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -707,16 +729,38 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   Opens this app in your regular <span className="text-white font-medium">Google Chrome</span> or <span className="text-white font-medium">Microsoft Edge</span> browser.
                 </p>
 
-                <div className="pt-2 border-t border-white/[0.08] text-[11px] text-slate-300 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
-                  <span>Uses your default browser tabs, bookmarks, and regular browser profiles.</span>
+                <div className="pt-2 border-t border-white/[0.08] text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+                    <span>Uses your default browser tabs, bookmarks, and regular profiles.</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                    {(['ask_every_time', 'chrome', 'edge'] as const).map((b) => (
+                      <button
+                        key={b}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setBrowserPreference(b);
+                        }}
+                        className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                          browserPreference === b
+                            ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40'
+                            : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                        }`}
+                      >
+                        {b === 'ask_every_time' ? 'Ask Every Time' : b === 'chrome' ? 'Chrome' : 'Edge'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Option 2: Open in Taskapp Standalone Browser Shell */}
               <div
                 onClick={() => setLaunchMode('standalone_app')}
-                className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
+                className={`launch-mode-card p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
                   ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -741,7 +785,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 </p>
 
                 {/* Important notice requested by the user */}
-                <div className="p-3 rounded-xl bg-black/40 border border-emerald-400/25 space-y-1.5 text-[11px]">
+                <div className="launch-notice-box p-3 rounded-xl bg-black/40 border border-emerald-400/25 space-y-1.5 text-[11px]">
                   <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
                     <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
                     <span>Single-Account Persistent Login:</span>
@@ -759,8 +803,80 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 Option 2 (Standalone Taskapp): Single account with persistent login (no manual "+ Add Account" needed)
             */}
             {launchMode === 'system_browser' ? (
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
+              <div className="space-y-4 pt-2">
+                {/* Browser Selection for Option 1 */}
+                <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-400/25 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-blue-400" />
+                      <span>Target Browser Selection</span>
+                    </span>
+                    <span className="text-[10px] text-blue-300 font-mono bg-blue-500/20 px-2 py-0.5 rounded border border-blue-400/30">
+                      Multi-Account Routing
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Choose which browser to open your accounts in, or select <span className="text-white font-medium">Ask Every Time</span> to pick between Chrome and Edge on each launch:
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setBrowserPreference('chrome')}
+                      className={`p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        browserPreference === 'chrome'
+                          ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
+                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
+                        <span className="text-xs font-medium">Google Chrome</span>
+                      </div>
+                      {browserPreference === 'chrome' && <Check className="w-3.5 h-3.5 text-blue-300" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBrowserPreference('edge')}
+                      className={`p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        browserPreference === 'edge'
+                          ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
+                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-teal-400 shrink-0" />
+                        <span className="text-xs font-medium">Microsoft Edge</span>
+                      </div>
+                      {browserPreference === 'edge' && <Check className="w-3.5 h-3.5 text-blue-300" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBrowserPreference('ask_every_time')}
+                      className={`p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${
+                        browserPreference === 'ask_every_time'
+                          ? 'bg-emerald-600/25 border-emerald-400 text-white shadow-sm ring-1 ring-emerald-400'
+                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                        <span className="text-xs font-medium">Ask Every Time</span>
+                      </div>
+                      {browserPreference === 'ask_every_time' && <Check className="w-3.5 h-3.5 text-emerald-300" />}
+                    </button>
+                  </div>
+
+                  <div className="pt-2 border-t border-white/10 text-[11px] text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>Every time you open this app, it will ask which account you want to launch into Chrome or Edge.</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
                   <div>
                     <label className="block text-xs font-medium text-slate-300 tracking-wide">
                       Configured Account Profiles ({profiles.length})
@@ -787,7 +903,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="p-3.5 sm:p-4 rounded-xl bg-[#070C18]/90 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="profile-config-row p-3.5 sm:p-4 rounded-xl bg-[#070C18]/90 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         {/* Left: Account label text input */}
                         <div className="flex items-center gap-3 flex-1">
@@ -797,7 +913,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                               value={prof.label}
                               onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
                               placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
-                              className="w-full px-3 py-1.5 rounded-lg bg-[#050811] border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
+                              className="app-form-input w-full px-3 py-1.5 rounded-lg bg-[#050811] border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
                             />
                           </div>
                         </div>
@@ -853,7 +969,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           </div>
 
           {/* CARD 4: App Security & PIN Typer (Custom 4-Digit or 6-Digit PIN) */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
+          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md shadow-xl flex flex-col space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
               <div>
                 <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
@@ -881,7 +997,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   setPinCode('');
                   setPinError(null);
                 }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === 'none'
+                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === 'none'
                   ? 'bg-slate-800/40 border-slate-400 shadow-md ring-1 ring-slate-400/50'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -905,7 +1021,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   if (pinCode.length > 4) setPinCode(pinCode.slice(0, 4));
                   setPinError(null);
                 }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '4_digit'
+                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '4_digit'
                   ? 'bg-amber-600/15 border-amber-400 shadow-md shadow-amber-500/10 ring-1 ring-amber-400'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -928,7 +1044,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                   setPinType('6_digit');
                   setPinError(null);
                 }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '6_digit'
+                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '6_digit'
                   ? 'bg-emerald-600/15 border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400'
                   : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
                   }`}
@@ -952,7 +1068,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="p-5 sm:p-6 rounded-xl bg-black/40 border border-white/10 flex flex-col items-center space-y-5"
+                className="pin-workspace-box p-5 sm:p-6 rounded-xl bg-black/40 border border-white/10 flex flex-col items-center space-y-5"
               >
                 <div className="text-center space-y-1">
                   <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-200">
@@ -975,10 +1091,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
                       <div
                         key={idx}
                         className={`w-11 h-14 sm:w-13 sm:h-16 rounded-xl border flex items-center justify-center text-lg sm:text-xl font-bold font-mono transition-all duration-200 ${isFilled
-                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
+                          ? 'pin-slot-filled bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
                           : isCurrent
-                            ? 'bg-[#0D1528] border-amber-400 ring-2 ring-amber-400/50 animate-pulse text-amber-300'
-                            : 'bg-[#070C18] border-white/20 text-slate-500'
+                            ? 'pin-slot-current bg-[#0D1528] border-amber-400 ring-2 ring-amber-400/50 animate-pulse text-amber-300'
+                            : 'pin-slot-unfilled bg-[#070C18] border-white/20 text-slate-500'
                           }`}
                       >
                         {isFilled ? (showPin ? digit : '●') : ''}
@@ -1126,7 +1242,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({ onBack, onSave
           <button
             type="button"
             onClick={onBack}
-            className="px-6 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-slate-400 hover:text-white text-xs font-medium tracking-wider transition-colors cursor-pointer"
+            className="btn-cancel-action px-6 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-slate-400 hover:text-white text-xs font-medium tracking-wider transition-colors cursor-pointer"
           >
             Cancel
           </button>

@@ -22,11 +22,11 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
   const handleCreate = onCreateApp || onCreateAppClick;
 
   return (
-    <section className="min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 select-none">
+    <section className="hero-section-root min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 select-none">
       {/* --- Ambient Smoky Organic Light Mesh & Fluid Layer (Bottom Right / Center) --- */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden contain-paint">
         {/* Deep navy base gradient backdrop */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#03060E] via-[#050B16] to-[#03060E]" />
+        <div className="hero-bg-gradient absolute inset-0 bg-gradient-to-b from-[#03060E] via-[#050B16] to-[#03060E]" />
 
         {/* Primary soft, organic glowing ambient mesh (#7BA3D1, #B8D0EB, #1E3A5F) - GPU Accelerated */}
         <div
@@ -56,7 +56,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
         />
 
         {/* Soft vignette to anchor text clarity */}
-        <div className="absolute inset-0 bg-radial-[circle_at_25%_25%] from-transparent via-[#03060E]/40 to-[#03060E]/90 pointer-events-none" />
+        <div className="hero-vignette absolute inset-0 bg-radial-[circle_at_25%_25%] from-transparent via-[#03060E]/40 to-[#03060E]/90 pointer-events-none" />
       </div>
 
       {/* --- Unified Content Container for Alignment Across Views --- */}
