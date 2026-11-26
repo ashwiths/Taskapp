@@ -67,7 +67,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
           alt="Luminous Light Wave"
           loading="eager"
           decoding="async"
-          className="hero-wave-light absolute inset-0 w-full h-full object-cover object-bottom opacity-90 select-none pointer-events-none transform-gpu"
+          className="hero-wave-light absolute inset-0 w-full h-full object-cover object-right-bottom opacity-90 select-none pointer-events-none transform-gpu"
         />
 
         {/* Soft vignette to anchor text clarity */}
@@ -176,14 +176,14 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
               </h2>
             </motion.div>
 
-            {/* Line 3: seamlessly across accounts (Offset Right & Gracefully Overlapping) */}
+            {/* Line 3: seamlessly across accounts (Clean left alignment, never overlapping the background wave) */}
             <motion.div
-              initial={{ opacity: 0, y: 24, x: 15 }}
-              animate={{ opacity: 1, y: 0, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.05, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full flex justify-end"
+              className="w-full flex justify-start pl-1 sm:pl-2 pt-2 sm:pt-4"
             >
-              <p className="hero-subtitle-script font-serif italic font-light text-[clamp(1.5rem,3.8vw,3.6rem)] leading-[1.05] text-[#EAE6DF]/95 self-end mr-2 md:mr-6 -mt-1 md:-mt-3 select-text [text-shadow:0_4px_24px_rgba(255,255,255,0.1)]">
+              <p className="hero-subtitle-script font-serif italic font-light text-[clamp(1.6rem,4vw,3.8rem)] leading-[1.1] text-[#EAE6DF]/95 select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.8)]">
                 seamlessly across accounts
               </p>
             </motion.div>

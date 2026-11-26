@@ -4,6 +4,7 @@ import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
 import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
 import FeaturesScreen from './pages/FeaturesScreen';
+import { ChromeIcon, EdgeIcon } from './components/BrowserIcons';
 import { useInkBleed } from './ink-bleed/useInkBleed';
 import {
   Plus,
@@ -58,30 +59,7 @@ export interface WebAppConfig {
   profiles: AccountProfile[];
 }
 
-// Crisp Vector Brand Badges for Google Chrome & Microsoft Edge
-export const ChromeIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="12" cy="12" r="10" stroke="#4285F4" strokeWidth="2.2" />
-    <circle cx="12" cy="12" r="4.2" fill="#4285F4" />
-    <path d="M12 2a10 10 0 0 1 8.66 5L12 12" stroke="#EA4335" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M20.66 7a10 10 0 0 1-5 13.66L12 12" stroke="#FBBC05" strokeWidth="2.5" strokeLinecap="round" />
-    <path d="M15.66 20.66a10 10 0 0 1-13.66-5L12 12" stroke="#34A853" strokeWidth="2.5" strokeLinecap="round" />
-  </svg>
-);
-
-export const EdgeIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M12 2C6.48 2 2 6.48 2 12c0 4.14 2.53 7.7 6.13 9.21C7.45 19.8 7 18.23 7 16.5c0-4.14 3.36-7.5 7.5-7.5.83 0 1.62.14 2.37.38C16.48 5.62 14.41 2 12 2z"
-      fill="#0078D7"
-    />
-    <path
-      d="M21.92 13.06C21.73 8.04 17.38 4 12 4c-.34 0-.67.02-1 .06 3.12.83 5.5 3.5 5.89 6.78-1.57-.54-3.3-.84-5.1-.84-5.52 0-10 4.48-10 10 0 .68.08 1.34.22 1.97C3.21 20.67 7.37 22 12 22c5.52 0 10-4.48 10-10 0-.32-.03-.63-.08-.94z"
-      fill="#00B294"
-      opacity="0.85"
-    />
-  </svg>
-);
+export { ChromeIcon, EdgeIcon };
 
 export function prepareAccountUrl(baseUrl: string, accountEmail?: string): string {
   if (!baseUrl) return '';
@@ -225,6 +203,25 @@ export function App() {
   // Search & Filter state for 100 apps Studio Dashboard
   const [dashboardSearch, setDashboardSearch] = useState<string>('');
   const [dashboardFilter, setDashboardFilter] = useState<'all' | 'standalone' | 'multi' | 'pin'>('all');
+
+  // Filter apps for 100-apps Dashboard Search and Filter (memoized for high-performance rendering)
+  const filteredApps = useMemo(() => {
+    const q = dashboardSearch.toLowerCase().trim();
+    return apps.filter((app) => {
+      const matchSearch =
+        !q ||
+        app.name.toLowerCase().includes(q) ||
+        app.base_url.toLowerCase().includes(q) ||
+        app.profiles.some((p) => p.label.toLowerCase().includes(q));
+
+      if (!matchSearch) return false;
+
+      if (dashboardFilter === 'standalone') return app.launch_mode === 'standalone_app';
+      if (dashboardFilter === 'multi') return app.launch_mode !== 'standalone_app';
+      if (dashboardFilter === 'pin') return Boolean(app.pin_enabled && app.pin_code);
+      return true;
+    });
+  }, [apps, dashboardSearch, dashboardFilter]);
 
   // Studio Settings Modal State & Persistent Settings
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
@@ -813,25 +810,6 @@ export function App() {
     );
   }
 
-  // Filter apps for 100-apps Dashboard Search and Filter (memoized for high-performance rendering)
-  const filteredApps = useMemo(() => {
-    const q = dashboardSearch.toLowerCase().trim();
-    return apps.filter((app) => {
-      const matchSearch =
-        !q ||
-        app.name.toLowerCase().includes(q) ||
-        app.base_url.toLowerCase().includes(q) ||
-        app.profiles.some((p) => p.label.toLowerCase().includes(q));
-
-      if (!matchSearch) return false;
-
-      if (dashboardFilter === 'standalone') return app.launch_mode === 'standalone_app';
-      if (dashboardFilter === 'multi') return app.launch_mode !== 'standalone_app';
-      if (dashboardFilter === 'pin') return Boolean(app.pin_enabled && app.pin_code);
-      return true;
-    });
-  }, [apps, dashboardSearch, dashboardFilter]);
-
   // Primary Main Window View: StudioHero at the top + Interactive App Studio below
   return (
     <div className="w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col selection:bg-blue-500/30 selection:text-white">
@@ -942,7 +920,7 @@ export function App() {
           {/* Theme & Visual Showcase Feature Banner */}
           <div className="studio-feature-banner relative w-full rounded-2xl overflow-hidden border border-white/15 bg-[#090F1E] p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
             <div className="max-w-xl space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] font-medium text-blue-300 tracking-wider uppercase">
+              <div className="banner-pill inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] font-semibold text-blue-300 tracking-wider uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                 <span>Zero Browser Tab Clutter</span>
               </div>
@@ -977,7 +955,7 @@ export function App() {
                 decoding="async"
                 className="w-full h-full object-cover select-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#050811]/30 via-transparent to-transparent pointer-events-none" />
+              <div className="banner-image-overlay absolute inset-0 bg-gradient-to-t from-[#050811]/30 via-transparent to-transparent pointer-events-none" />
             </div>
           </div>
 
