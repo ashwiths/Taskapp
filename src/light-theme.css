@@ -1,37 +1,43 @@
 /* ==========================================================================
-   LIGHT THEME LUXURY EDITORIAL SYSTEM (src/light-theme.css)
-   Warm ivory canvas, porcelain elevated cards, onyx typography,
-   crisp cobalt accents, and polished interactive states across all pages.
+   HIGH-CONTRAST LIGHT THEME SYSTEM (src/light-theme.css)
+   Clean modern slate canvas (#F1F5F9), porcelain elevated cards (#FFFFFF),
+   crisp 1.5px solid borders (#CBD5E1), deep onyx typography (#0F172A),
+   and razor-sharp box visibility across all pages and components.
    ========================================================================== */
 
-/* 1. Global Tokens & Root */
+/* --------------------------------------------------------------------------
+   1. Global Tokens & Root Scoping
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] {
   color-scheme: light;
-  --theme-bg: #F8F6F0;
-  --theme-text: #111827;
+  --theme-bg: #F1F5F9;
+  --theme-text: #0F172A;
   --theme-text-muted: #475569;
   --theme-card-bg: #FFFFFF;
-  --theme-card-border: rgba(0, 0, 0, 0.08);
-  --theme-card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 2px 8px -1px rgba(0, 0, 0, 0.03);
+  --theme-card-border: #CBD5E1;
+  --theme-card-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 10px 28px -4px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.04);
   --theme-subcard-bg: #F8FAFC;
-  --theme-subcard-border: rgba(0, 0, 0, 0.07);
+  --theme-subcard-border: #CBD5E1;
   --theme-input-bg: #FFFFFF;
-  --theme-input-border: rgba(0, 0, 0, 0.14);
+  --theme-input-border: #CBD5E1;
 }
 
 html[data-theme="light"] body {
-  background-color: #F8F6F0 !important;
-  color: #111827 !important;
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
 }
 
-/* 2. Global Universal Typography & Contrast */
+/* --------------------------------------------------------------------------
+   2. Typography & Contrast (Deep Onyx & Slate)
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] .font-serif-luxury,
 html[data-theme="light"] .font-serif,
 html[data-theme="light"] h1,
 html[data-theme="light"] h2,
 html[data-theme="light"] h3,
-html[data-theme="light"] h4 {
-  color: #111827 !important;
+html[data-theme="light"] h4,
+html[data-theme="light"] h5 {
+  color: #0F172A !important;
   text-shadow: none !important;
 }
 
@@ -42,12 +48,12 @@ html[data-theme="light"] p.font-serif.italic {
 }
 
 html[data-theme="light"] .text-white {
-  color: #111827 !important;
+  color: #0F172A !important;
 }
 
-/* Preserve white text for primary solid action buttons */
-html[data-theme="light"] button.bg-blue-600 .text-white,
+/* Ensure solid primary action buttons keep pure white text */
 html[data-theme="light"] button.bg-blue-600,
+html[data-theme="light"] button.bg-blue-600 *,
 html[data-theme="light"] button[class*="from-blue-600"],
 html[data-theme="light"] button[class*="from-blue-600"] * {
   color: #FFFFFF !important;
@@ -64,60 +70,106 @@ html[data-theme="light"] .text-slate-500 {
   color: #64748B !important;
 }
 
-/* 3. Ambient Backdrops & Wave Texture (Fixes black background in Screenshot 2) */
+/* --------------------------------------------------------------------------
+   3. Canvas Backgrounds & Fluid Ambient Overlays
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] .app-page-root,
 html[data-theme="light"] div.bg-\[\#050811\],
-html[data-theme="light"] section.bg-\[\#03060E\] {
-  background-color: #F8F6F0 !important;
-  color: #111827 !important;
+html[data-theme="light"] section.bg-\[\#03060E\],
+html[data-theme="light"] div.bg-\[\#03060E\] {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
 }
 
+/* Dark/Light Wave Switching Across All Screens */
+html[data-theme="light"] .hero-wave-dark,
+html[data-theme="light"] .studio-wave-dark,
+html[data-theme="light"] .app-wave-dark {
+  display: none !important;
+}
+
+html[data-theme="light"] .hero-wave-light {
+  display: block !important;
+  opacity: 0.95 !important;
+  mix-blend-mode: normal !important;
+}
+
+html[data-theme="light"] .studio-wave-light {
+  display: block !important;
+  opacity: 0.70 !important;
+  mix-blend-mode: normal !important;
+}
+
+html[data-theme="light"] .app-wave-light {
+  display: block !important;
+  opacity: 0.85 !important;
+  mix-blend-mode: normal !important;
+}
+
+/* Light Theme Ambient Overlays - Semi-transparent so the 3D fluid wallpaper shines through */
 html[data-theme="light"] .page-ambient-overlay,
 html[data-theme="light"] .from-\[\#050811\]\/92,
 html[data-theme="light"] div[class*="from-[#050811]"],
 html[data-theme="light"] div[class*="from-[#03060E]"] {
-  background-image: linear-gradient(
-    to bottom,
-    rgba(248, 246, 240, 0.94) 0%,
-    rgba(244, 240, 232, 0.88) 50%,
-    rgba(248, 246, 240, 0.96) 100%
-  ) !important;
+  background-image: linear-gradient(to bottom,
+      rgba(241, 245, 249, 0.70) 0%,
+      rgba(241, 245, 249, 0.50) 50%,
+      rgba(238, 242, 246, 0.80) 100%) !important;
+}
+
+html[data-theme="light"] .studio-ambient-overlay {
+  background-image: linear-gradient(to bottom,
+      rgba(241, 245, 249, 0.80) 0%,
+      rgba(241, 245, 249, 0.55) 50%,
+      rgba(238, 242, 246, 0.90) 100%) !important;
 }
 
 html[data-theme="light"] img.mix-blend-screen {
   mix-blend-mode: multiply !important;
-  opacity: 0.22 !important;
-  filter: contrast(110%) brightness(105%);
+  opacity: 0.15 !important;
 }
 
-/* 4. Studio Landing Hero (StudioHero.tsx) */
+/* --------------------------------------------------------------------------
+   4. Studio Landing Hero (StudioHero.tsx)
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] .hero-section-root {
-  background-color: #F8F6F0 !important;
-  color: #111827 !important;
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
 }
 
 html[data-theme="light"] .hero-bg-gradient {
-  background-image: linear-gradient(to bottom, #F8F6F0, #F3EFE6, #F8F6F0) !important;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 45%, #EEF2F6 100%) !important;
+  opacity: 1 !important;
 }
 
 html[data-theme="light"] .hero-vignette {
-  background: radial-gradient(circle at 50% 50%, transparent 50%, rgba(248, 246, 240, 0.6) 100%) !important;
+  background: radial-gradient(circle at 40% 40%, transparent 50%, rgba(241, 245, 249, 0.6) 100%) !important;
 }
 
 html[data-theme="light"] .animate-mesh-primary {
-  opacity: 0.35 !important;
-  filter: blur(80px) saturate(140%) !important;
+  background: radial-gradient(circle at 70% 70%, rgba(147, 197, 253, 0.35) 0%, rgba(199, 210, 254, 0.20) 45%, transparent 75%) !important;
+  opacity: 0.55 !important;
+  filter: blur(14px) !important;
 }
 
 html[data-theme="light"] .animate-mesh-secondary {
-  opacity: 0.25 !important;
-  filter: blur(70px) saturate(130%) !important;
+  background: radial-gradient(circle, rgba(186, 230, 253, 0.3) 0%, rgba(224, 231, 255, 0.18) 50%, transparent 80%) !important;
+  opacity: 0.45 !important;
+  filter: blur(12px) !important;
 }
 
-/* Studio Hero Navigation & Controls */
 html[data-theme="light"] .hero-section-root nav button,
 html[data-theme="light"] .hero-section-root .font-sans {
   color: #475569 !important;
+}
+
+/* Top Navigation Bar: High Contrast, Sharp & Clearly Visible */
+html[data-theme="light"] .hero-nav-btn {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  opacity: 0.9 !important;
+  transition: all 0.2s ease !important;
 }
 
 html[data-theme="light"] .hero-section-root nav button:hover,
@@ -125,145 +177,223 @@ html[data-theme="light"] .hero-section-root footer button:hover {
   color: #0F172A !important;
 }
 
+html[data-theme="light"] .hero-nav-btn:hover {
+  color: #2563EB !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="light"] .hero-brand-title {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
 html[data-theme="light"] .hero-section-root button.border-white\/15,
-html[data-theme="light"] .hero-section-root button.bg-white\/\[0\.02\] {
-  border-color: rgba(0, 0, 0, 0.15) !important;
-  color: #334155 !important;
+html[data-theme="light"] .hero-section-root button.bg-white\/\[0\.02\],
+html[data-theme="light"] .hero-grid-btn {
   background-color: #FFFFFF !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease !important;
 }
 
-/* 5. Studio Section & Dashboard (#studio-section in App.tsx - Fixes Screenshot 1) */
+html[data-theme="light"] .hero-grid-btn:hover {
+  background-color: #F8FAFC !important;
+  border-color: #2563EB !important;
+  color: #2563EB !important;
+  transform: scale(1.05);
+}
+
+html[data-theme="light"] .hero-grid-icon {
+  opacity: 1 !important;
+  stroke: currentColor !important;
+}
+
+html[data-theme="light"] .theme-toggle {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .theme-toggle:hover {
+  background-color: #F8FAFC !important;
+  border-color: #2563EB !important;
+  color: #2563EB !important;
+}
+
+html[data-theme="light"] .theme-toggle__body {
+  fill: #0F172A !important;
+}
+
+html[data-theme="light"] .theme-toggle__rays {
+  stroke: #0F172A !important;
+}
+
+/* Hero Center Headline: Crisp Onyx Black & Sapphire Italic Accent */
+html[data-theme="light"] .hero-title-main {
+  color: #070B14 !important;
+  text-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .hero-subtitle-script {
+  color: #1E3A8A !important;
+  font-weight: 600 !important;
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 1) !important;
+  opacity: 1 !important;
+}
+
+/* Hero Footer: High Contrast Editorial Description & Prominent Button */
+html[data-theme="light"] .hero-footer-desc {
+  color: #1E293B !important;
+  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.06) !important;
+  font-weight: 500 !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  opacity: 0.95 !important;
+}
+
+html[data-theme="light"] .hero-explore-btn {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.16em !important;
+  padding: 8px 18px !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+  transition: all 0.25s ease !important;
+}
+
+html[data-theme="light"] .hero-explore-btn:hover {
+  background-color: #F8FAFC !important;
+  border-color: #2563EB !important;
+  color: #2563EB !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.16) !important;
+  transform: translateY(-2px);
+}
+
+/* --------------------------------------------------------------------------
+   5. Studio Section & Dashboard (#studio-section in App.tsx)
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] #studio-section {
-  background-image: linear-gradient(to bottom, #F8F6F0, #FAF8F4, #F2ECE0) !important;
-  border-top-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: #F8FAFC !important;
+  background-image: none !important;
+  border-top: 1.5px solid #CBD5E1 !important;
 }
 
-/* Feature Showcase Banner */
+/* Feature Showcase Banner (Top Studio Card) */
 html[data-theme="light"] .studio-feature-banner,
 html[data-theme="light"] #studio-section .bg-\[\#090F1E\]\/90 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.07), 0 0 1px 1px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04) !important;
 }
 
 html[data-theme="light"] .studio-feature-banner h3,
 html[data-theme="light"] #studio-section h3 {
-  color: #111827 !important;
+  color: #0F172A !important;
+  font-weight: 700 !important;
 }
 
 html[data-theme="light"] .studio-feature-banner p {
-  color: #475569 !important;
+  color: #334155 !important;
 }
 
-/* Studio Welcome Box when apps.length === 0 */
+html[data-theme="light"] .feature-banner-image-container {
+  border: 2px solid #CBD5E1 !important;
+  background-color: #070B18 !important;
+  box-shadow: 0 16px 36px -4px rgba(15, 23, 42, 0.16), 0 4px 14px -2px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] .feature-banner-image-container img {
+  filter: contrast(108%) brightness(102%) saturate(106%) !important;
+  opacity: 1 !important;
+}
+
+/* Welcome Box when apps.length === 0 */
 html[data-theme="light"] .studio-welcome-box,
 html[data-theme="light"] #studio-section .bg-\[\#090F1E\]\/85 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.07), 0 0 1px 1px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04) !important;
 }
 
-/* Button: Load Sample Apps (Fixes invisible white-on-white button in Screenshot 1!) */
+/* Button: Load Sample Apps (High contrast, clearly visible border & bold text) */
 html[data-theme="light"] .btn-sample-apps,
+html[data-theme="light"] button.btn-sample-apps,
 html[data-theme="light"] button.bg-white\/\[0\.06\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.16) !important;
-  color: #1E293B !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #64748B !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
 }
 
 html[data-theme="light"] .btn-sample-apps span,
 html[data-theme="light"] button.bg-white\/\[0\.06\] span {
-  color: #1E293B !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .btn-sample-apps:hover,
 html[data-theme="light"] button.bg-white\/\[0\.06\]:hover {
-  background-color: #F8FAFC !important;
+  background-color: #F1F5F9 !important;
+  border-color: #0F172A !important;
   color: #0F172A !important;
-  border-color: rgba(0, 0, 0, 0.25) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
 }
 
-/* Prompt Card "Configure Custom App" (Fixes dark gray charcoal box in Screenshot 1!) */
+/* Prompt Card: "Configure Custom App" (Prominent blue dashed border & soft fill) */
 html[data-theme="light"] .studio-prompt-card,
 html[data-theme="light"] .w-full.md\:w-80.bg-black\/40,
 html[data-theme="light"] div.bg-black\/40.border-2.border-dashed {
   background-color: #F8FAFC !important;
-  border-color: rgba(37, 99, 235, 0.25) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+  border: 2px dashed #3B82F6 !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08) !important;
+}
+
+html[data-theme="light"] .studio-prompt-card:hover,
+html[data-theme="light"] .w-full.md\:w-80.bg-black\/40:hover {
+  background-color: #EFF6FF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.16) !important;
+}
+
+html[data-theme="light"] .studio-prompt-card .rounded-full.bg-blue-500\/10 {
+  background-color: #DBEAFE !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #2563EB !important;
 }
 
 html[data-theme="light"] .studio-prompt-card p,
 html[data-theme="light"] .w-full.md\:w-80.bg-black\/40 p {
-  color: #1E293B !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .studio-prompt-card p.text-slate-300,
 html[data-theme="light"] .w-full.md\:w-80.bg-black\/40 p.text-slate-300 {
-  color: #64748B !important;
-}
-
-/* Dynamic Configured App Cards */
-html[data-theme="light"] .studio-app-card,
-html[data-theme="light"] .grid .bg-\[\#090F1E\]\/85 {
-  background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 0 1px 1px rgba(0, 0, 0, 0.04) !important;
-}
-
-html[data-theme="light"] .studio-profile-row,
-html[data-theme="light"] .studio-app-card .bg-black\/40 {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.06) !important;
-  color: #1E293B !important;
-}
-
-html[data-theme="light"] .studio-profile-row:hover,
-html[data-theme="light"] .studio-app-card .bg-black\/40:hover {
-  background-color: #F1F5F9 !important;
-  border-color: rgba(37, 99, 235, 0.3) !important;
-}
-
-html[data-theme="light"] .studio-profile-row span.text-slate-100 {
-  color: #1E293B !important;
-}
-
-/* Card Pin to Taskbar button */
-html[data-theme="light"] .studio-app-card button.bg-white\/\[0\.04\] {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  color: #334155 !important;
-}
-
-html[data-theme="light"] .studio-app-card button.bg-white\/\[0\.04\]:hover {
-  background-color: #F1F5F9 !important;
-  color: #0F172A !important;
-}
-
-/* Add New Web App Card (Grid mode) */
-html[data-theme="light"] .studio-add-card,
-html[data-theme="light"] .grid .bg-\[\#090F1E\]\/80 {
-  background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.16) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04) !important;
-}
-
-html[data-theme="light"] .studio-add-card p.text-slate-300 {
-  color: #64748B !important;
+  color: #475569 !important;
+  font-weight: 400 !important;
 }
 
 /* Studio Search & Filter Bar (100 Apps Dashboard) */
 html[data-theme="light"] .studio-search-bar {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .studio-search-bar input {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
+  font-weight: 500 !important;
 }
 
 html[data-theme="light"] .studio-search-bar input::placeholder {
@@ -272,26 +402,134 @@ html[data-theme="light"] .studio-search-bar input::placeholder {
 
 html[data-theme="light"] .studio-search-bar button.bg-white\/\[0\.02\] {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #475569 !important;
+  font-weight: 500 !important;
 }
 
 html[data-theme="light"] .studio-search-bar button.bg-white\/\[0\.02\]:hover {
   background-color: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
   color: #0F172A !important;
 }
 
-/* 6. App Builder Screen (CreateAppScreen.tsx - Fixes Screenshot 2) */
+/* Dynamic Configured App Cards in Dashboard Grid */
+html[data-theme="light"] .studio-app-card,
+html[data-theme="light"] .grid .bg-\[\#090F1E\]\/85 {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .studio-app-card:hover {
+  border-color: #3B82F6 !important;
+  box-shadow: 0 12px 28px -4px rgba(37, 99, 235, 0.14) !important;
+  transform: translateY(-2px) !important;
+}
+
+html[data-theme="light"] .studio-app-card h3 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .studio-profile-row,
+html[data-theme="light"] .studio-app-card .bg-black\/40 {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .studio-profile-row:hover,
+html[data-theme="light"] .studio-app-card .bg-black\/40:hover {
+  background-color: #EFF6FF !important;
+  border-color: #93C5FD !important;
+}
+
+html[data-theme="light"] .studio-profile-row span.text-slate-100 {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .studio-app-card button.bg-white\/\[0\.04\] {
+  background-color: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #1E293B !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="light"] .studio-app-card button.bg-white\/\[0\.04\]:hover {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+/* Add New Web App Card (Grid mode) */
+html[data-theme="light"] .studio-add-card,
+html[data-theme="light"] .grid .bg-\[\#090F1E\]\/80 {
+  background-color: #FFFFFF !important;
+  border: 2px dashed #94A3B8 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .studio-add-card:hover {
+  border-color: #2563EB !important;
+  background-color: #EFF6FF !important;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12) !important;
+}
+
+html[data-theme="light"] .studio-add-card p {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .studio-add-card p.text-slate-300 {
+  color: #475569 !important;
+  font-weight: 400 !important;
+}
+
+/* Studio Capacity Badge & Header Buttons */
+html[data-theme="light"] .studio-capacity-badge {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme="light"] .studio-capacity-badge span.text-slate-200 {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .btn-create-header {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #1D4ED8 !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25) !important;
+}
+
+html[data-theme="light"] .btn-create-header:hover {
+  background-color: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. App Builder Screen (CreateAppScreen.tsx)
+   -------------------------------------------------------------------------- */
+/* All 5 Configuration Cards */
 html[data-theme="light"] .app-form-card,
 html[data-theme="light"] .rounded-2xl.bg-\[\#090F1E\]\/85 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.06), 0 0 1px 1px rgba(0, 0, 0, 0.04) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
 }
 
 html[data-theme="light"] .app-form-card h3,
 html[data-theme="light"] .rounded-2xl.bg-\[\#090F1E\]\/85 h3 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .app-form-card label {
   color: #1E293B !important;
+  font-weight: 600 !important;
 }
 
 /* Text & URL Inputs */
@@ -299,9 +537,18 @@ html[data-theme="light"] .app-form-input,
 html[data-theme="light"] input.bg-\[\#070C18\],
 html[data-theme="light"] input.bg-\[\#050811\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.15) !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  font-weight: 500 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) inset !important;
+}
+
+html[data-theme="light"] .app-form-input:focus,
+html[data-theme="light"] input.bg-\[\#070C18\]:focus,
+html[data-theme="light"] input.bg-\[\#050811\]:focus {
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
+  outline: none !important;
 }
 
 html[data-theme="light"] input.bg-\[\#070C18\]::placeholder,
@@ -310,34 +557,40 @@ html[data-theme="light"] input.bg-\[\#050811\]::placeholder {
 }
 
 /* Incognito URL Test Button */
-html[data-theme="light"] button[title*="Incognito"] {
+html[data-theme="light"] button[title*="Incognito"],
+html[data-theme="light"] button.border-blue-400\/30 {
   background-color: #EEF2FF !important;
-  border-color: #C7D2FE !important;
+  border: 1.5px solid #C7D2FE !important;
   color: #4338CA !important;
+  font-weight: 600 !important;
 }
 
-html[data-theme="light"] button[title*="Incognito"]:hover {
+html[data-theme="light"] button[title*="Incognito"]:hover,
+html[data-theme="light"] button.border-blue-400\/30:hover {
   background-color: #E0E7FF !important;
   color: #3730A3 !important;
 }
 
-/* Category Filter Tabs */
+/* Category Filter Tabs in Card 2 */
 html[data-theme="light"] button.bg-\[\#070C18\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  color: #475569 !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 500 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 
 html[data-theme="light"] button.bg-\[\#070C18\]:hover {
   background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
   color: #0F172A !important;
 }
 
 html[data-theme="light"] button.bg-blue-500\/20 {
   background-color: #2563EB !important;
-  border-color: #1D4ED8 !important;
+  border: 1.5px solid #1D4ED8 !important;
   color: #FFFFFF !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] button.bg-blue-500\/20 span {
@@ -348,68 +601,95 @@ html[data-theme="light"] button.bg-blue-500\/20 span {
 html[data-theme="light"] .custom-icon-tile,
 html[data-theme="light"] div.bg-\[\#070C18\]\/90 {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.14) !important;
+  border: 2px dashed #94A3B8 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+
+html[data-theme="light"] .custom-icon-tile:hover {
+  background-color: #EFF6FF !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.15) !important;
 }
 
 html[data-theme="light"] .custom-icon-tile span.text-blue-300 {
-  color: #2563EB !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .custom-icon-tile span.text-slate-500 {
   color: #64748B !important;
 }
 
-/* 35+ Brand Icon Preset Tiles (Fixes pitch black boxes in Screenshot 2!) */
+/* 35+ Brand Icon Preset Tiles (Crystal clear boxes, visible borders & solid fill) */
 html[data-theme="light"] .preset-item-card,
 html[data-theme="light"] .grid button.min-h-\[110px\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .preset-item-card:hover,
 html[data-theme="light"] .grid button.min-h-\[110px\]:hover {
-  background-color: #FAFAFA !important;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08) !important;
+  background-color: #F8FAFC !important;
+  border-color: #3B82F6 !important;
+  box-shadow: 0 8px 20px -2px rgba(37, 99, 235, 0.16) !important;
+  transform: translateY(-2px) !important;
+}
+
+/* Selected Preset Brand Tile */
+html[data-theme="light"] .preset-item-card.border-blue-500,
+html[data-theme="light"] .preset-item-card.bg-blue-500\/15 {
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 6px 18px -2px rgba(37, 99, 235, 0.22) !important;
 }
 
 html[data-theme="light"] .preset-icon-container,
 html[data-theme="light"] .grid button.min-h-\[110px\] .rounded-xl.flex.items-center {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: #F1F5F9 !important;
+  border: 1.5px solid #E2E8F0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) inset !important;
 }
 
 html[data-theme="light"] .preset-item-card span.text-slate-100 {
   color: #0F172A !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .preset-item-card span.text-slate-400 {
   color: #64748B !important;
 }
 
-/* Launch Mode Options (Option 1 vs Option 2) */
+/* Card 3: Launch Mode Options (Option 1 vs Option 2) */
 html[data-theme="light"] .launch-mode-card,
 html[data-theme="light"] .grid .bg-\[\#070C18\]\/80 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .launch-mode-card:hover,
+html[data-theme="light"] .grid .bg-\[\#070C18\]\/80:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
 }
 
 html[data-theme="light"] .launch-mode-card.bg-blue-600\/15 {
-  background-color: #F0F7FF !important;
-  border-color: #3B82F6 !important;
-  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.12) !important;
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.18) !important;
 }
 
 html[data-theme="light"] .launch-mode-card.bg-emerald-600\/15 {
   background-color: #F0FDF4 !important;
-  border-color: #10B981 !important;
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.12) !important;
+  border: 2px solid #10B981 !important;
+  box-shadow: 0 4px 16px -2px rgba(16, 185, 129, 0.18) !important;
 }
 
 html[data-theme="light"] .launch-mode-card h4,
 html[data-theme="light"] .grid .bg-\[\#070C18\]\/80 h4 {
   color: #0F172A !important;
+  font-weight: 700 !important;
 }
 
 html[data-theme="light"] .launch-mode-card p,
@@ -417,201 +697,288 @@ html[data-theme="light"] .grid .bg-\[\#070C18\]\/80 p {
   color: #334155 !important;
 }
 
-/* Studio Capacity Badge & Header Buttons */
-html[data-theme="light"] .studio-capacity-badge {
+/* Browser Preference Buttons inside Option 1 */
+html[data-theme="light"] .browser-pref-btn {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
-}
-
-html[data-theme="light"] .studio-capacity-badge span.text-slate-200 {
+  border: 1.5px solid #CBD5E1 !important;
   color: #1E293B !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 
-html[data-theme="light"] .btn-create-header {
-  background-color: #2563EB !important;
-  color: #FFFFFF !important;
-  border-color: #1D4ED8 !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25) !important;
-}
-
-html[data-theme="light"] .btn-create-header:hover {
-  background-color: #1D4ED8 !important;
-  color: #FFFFFF !important;
-}
-
-/* Account Profile rows inside Option 1 */
-html[data-theme="light"] .profile-config-row,
-html[data-theme="light"] div.bg-\[\#070C18\]\/90 {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Notice Box inside Launch Mode Option 2 */
-html[data-theme="light"] .launch-notice-box {
-  background-color: rgba(16, 185, 129, 0.08) !important;
-  border-color: rgba(16, 185, 129, 0.25) !important;
-}
-
-html[data-theme="light"] .launch-notice-box p,
-html[data-theme="light"] .launch-notice-box span {
-  color: #1F2937 !important;
-}
-
-/* Card 4 Security & PIN Typer */
-html[data-theme="light"] .pin-mode-card {
-  background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-}
-
-html[data-theme="light"] .pin-mode-card.bg-slate-800\/40 {
+html[data-theme="light"] .browser-pref-btn:hover {
   background-color: #F8FAFC !important;
   border-color: #94A3B8 !important;
 }
 
+html[data-theme="light"] .browser-pref-btn.bg-blue-600\/25 {
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.16) !important;
+}
+
+html[data-theme="light"] .browser-pref-btn.bg-emerald-600\/25 {
+  background-color: #F0FDF4 !important;
+  border: 2px solid #10B981 !important;
+  color: #047857 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.16) !important;
+}
+
+/* Browser Preference Pills (Ask Every Time, Chrome, Edge) */
+html[data-theme="light"] .browser-pref-pill {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .browser-pref-pill.bg-blue-500\/20 {
+  background-color: #2563EB !important;
+  border: 1px solid #1D4ED8 !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+/* Routing & Notice Boxes inside Launch Modes */
+html[data-theme="light"] .browser-routing-box {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.06) !important;
+}
+
+html[data-theme="light"] .browser-routing-box p {
+  color: #1E3A8A !important;
+}
+
+html[data-theme="light"] .browser-routing-box span {
+  color: #1E40AF !important;
+}
+
+html[data-theme="light"] .launch-notice-box {
+  background-color: #F0FDF4 !important;
+  border: 1.5px solid #86EFAC !important;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.06) !important;
+}
+
+html[data-theme="light"] .launch-notice-box p,
+html[data-theme="light"] .launch-notice-box span {
+  color: #166534 !important;
+}
+
+html[data-theme="light"] .launch-notice-box p span.font-medium {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+/* Configured Account Profile Rows */
+html[data-theme="light"] .profile-config-row,
+html[data-theme="light"] div.bg-\[\#070C18\]\/90 {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .color-picker-box {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Card 4: PIN Security & PIN Typer */
+html[data-theme="light"] .pin-mode-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .pin-mode-card:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+
+html[data-theme="light"] .pin-mode-card.bg-slate-800\/40 {
+  background-color: #F8FAFC !important;
+  border: 2px solid #64748B !important;
+}
+
 html[data-theme="light"] .pin-mode-card.bg-amber-600\/15 {
   background-color: #FFFBEB !important;
-  border-color: #F59E0B !important;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.15) !important;
+  border: 2px solid #D97706 !important;
+  box-shadow: 0 4px 16px -2px rgba(217, 119, 6, 0.18) !important;
 }
 
 html[data-theme="light"] .pin-mode-card.bg-emerald-600\/15 {
   background-color: #F0FDF4 !important;
-  border-color: #10B981 !important;
-  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.15) !important;
+  border: 2px solid #10B981 !important;
+  box-shadow: 0 4px 16px -2px rgba(16, 185, 129, 0.18) !important;
 }
 
 html[data-theme="light"] .pin-mode-card h4 {
   color: #0F172A !important;
+  font-weight: 700 !important;
 }
 
 html[data-theme="light"] .pin-mode-card p {
-  color: #475569 !important;
+  color: #334155 !important;
 }
 
 html[data-theme="light"] .pin-workspace-box,
 html[data-theme="light"] div.bg-black\/40.border {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .pin-slot-unfilled,
 html[data-theme="light"] div.bg-\[\#070C18\].border-white\/20,
 html[data-theme="light"] div.bg-\[\#070C18\].border-white\/15 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.15) !important;
-  color: #64748B !important;
+  border: 2px solid #CBD5E1 !important;
+  color: #94A3B8 !important;
 }
 
 html[data-theme="light"] .pin-slot-current {
   background-color: #FFFFFF !important;
-  border-color: #F59E0B !important;
+  border: 2px solid #D97706 !important;
   color: #D97706 !important;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3) !important;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25) !important;
 }
 
 html[data-theme="light"] .pin-slot-filled {
-  background-color: rgba(245, 158, 11, 0.12) !important;
-  border-color: #F59E0B !important;
+  background-color: #FEF3C7 !important;
+  border: 2px solid #D97706 !important;
   color: #B45309 !important;
-  box-shadow: 0 2px 6px rgba(245, 158, 11, 0.2) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2) !important;
 }
 
+/* Dialpad Numeric Keypad Keys */
 html[data-theme="light"] .dialpad-btn,
 html[data-theme="light"] button.bg-\[\#0D1528\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.12) !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .dialpad-btn:hover,
 html[data-theme="light"] button.bg-\[\#0D1528\]:hover {
-  background-color: rgba(245, 158, 11, 0.1) !important;
-  color: #B45309 !important;
-  border-color: rgba(245, 158, 11, 0.4) !important;
+  background-color: #EFF6FF !important;
+  color: #1D4ED8 !important;
+  border-color: #3B82F6 !important;
 }
 
 html[data-theme="light"] .dialpad-action-btn,
 html[data-theme="light"] button.bg-\[\#0D1528\]\/60 {
-  background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  color: #475569 !important;
+  background-color: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .dialpad-action-btn:hover {
-  background-color: #F1F5F9 !important;
+  background-color: #E2E8F0 !important;
   color: #0F172A !important;
+  border-color: #94A3B8 !important;
 }
 
-/* Card 5 Taskbar Pinning */
+/* Card 5: Taskbar Pinning Option Cards */
 html[data-theme="light"] .taskbar-option-card {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .taskbar-option-card:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
 }
 
 html[data-theme="light"] .taskbar-option-card.bg-blue-600\/15 {
-  background-color: #F0F7FF !important;
-  border-color: #3B82F6 !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12) !important;
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.18) !important;
 }
 
 html[data-theme="light"] .taskbar-option-card h4 {
   color: #0F172A !important;
+  font-weight: 700 !important;
 }
 
 html[data-theme="light"] .taskbar-option-card p {
-  color: #475569 !important;
+  color: #334155 !important;
 }
 
 html[data-theme="light"] .taskbar-option-card code {
-  background-color: rgba(37, 99, 235, 0.08) !important;
-  color: #1D4ED8 !important;
+  background-color: #E0E7FF !important;
+  color: #3730A3 !important;
+  border: 1px solid #C7D2FE !important;
+  font-weight: 600 !important;
 }
 
-/* Form Action Buttons */
+/* Form Action Buttons (Cancel / Save) */
 html[data-theme="light"] .btn-cancel-action {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.14) !important;
-  color: #475569 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
 }
 
 html[data-theme="light"] .btn-cancel-action:hover {
-  background-color: #F8FAFC !important;
+  background-color: #F1F5F9 !important;
   color: #0F172A !important;
-  border-color: rgba(0, 0, 0, 0.25) !important;
+  border-color: #94A3B8 !important;
 }
 
-/* 7. Setup Complete Success Screen (AppCreatedSuccessScreen.tsx) */
+/* --------------------------------------------------------------------------
+   7. Setup Complete Success Screen (AppCreatedSuccessScreen.tsx)
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] .success-overview-card {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04) !important;
 }
 
 html[data-theme="light"] .success-icon-box {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
 }
 
 html[data-theme="light"] .success-detail-box,
 html[data-theme="light"] .success-overview-card .bg-black\/40 {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.06) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 
 html[data-theme="light"] .success-overview-card .bg-black\/40 span {
-  color: #1E293B !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .success-detail-box p {
   color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .success-overview-card .bg-blue-500\/10 {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #1E40AF !important;
+}
+
+html[data-theme="light"] .success-overview-card .bg-blue-500\/10 span {
+  color: #1E40AF !important;
 }
 
 html[data-theme="light"] .success-timer-card {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 6px 18px -2px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .success-timer-card p {
@@ -622,46 +989,341 @@ html[data-theme="light"] .success-timer-card p {
 html[data-theme="light"] .btn-secondary-surface,
 html[data-theme="light"] button.bg-\[\#090F1E\]\/80 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.14) !important;
-  color: #1E293B !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
 }
 
 html[data-theme="light"] .btn-secondary-surface:hover,
 html[data-theme="light"] button.bg-\[\#090F1E\]\/80:hover {
-  background-color: #F8FAFC !important;
+  background-color: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
   color: #0F172A !important;
-  border-color: rgba(0, 0, 0, 0.25) !important;
 }
 
-/* 8. PIN Typer Unlock Modal & Popups (App.tsx) */
+/* --------------------------------------------------------------------------
+   8. PIN Unlock Modal & Account Picker Popup (App.tsx)
+   -------------------------------------------------------------------------- */
 html[data-theme="light"] .unlock-modal-surface,
 html[data-theme="light"] div.bg-\[\#090E1B\] {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 25px 60px -10px rgba(15, 23, 42, 0.25) !important;
 }
 
 html[data-theme="light"] .unlock-modal-surface h3 {
   color: #0F172A !important;
+  font-weight: 700 !important;
 }
 
 html[data-theme="light"] .account-picker-popup,
 html[data-theme="light"] div.bg-\[\#070B14\]\/98,
 html[data-theme="light"] div.bg-\[\#070B14\]\/95 {
   background-color: #FFFFFF !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.18) !important;
 }
 
 html[data-theme="light"] .account-picker-popup button {
   background-color: #F8FAFC !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border: 1.5px solid #CBD5E1 !important;
   color: #0F172A !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="light"] .account-picker-popup button:hover {
-  background-color: #F1F5F9 !important;
-  border-color: rgba(37, 99, 235, 0.3) !important;
+  background-color: #EFF6FF !important;
+  border-color: #3B82F6 !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. Multi-Account Browser Selection & Account Launchers (Option 1)
+   -------------------------------------------------------------------------- */
+/* Dashboard Card: "Open App — Choose Account" banner button */
+html[data-theme="light"] .studio-app-card button.bg-blue-500\/15 {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #1D4ED8 !important;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08) !important;
+}
+
+html[data-theme="light"] .studio-app-card button.bg-blue-500\/15:hover {
+  background-color: #DBEAFE !important;
+  color: #1E40AF !important;
+  border-color: #3B82F6 !important;
+}
+
+/* Chrome Launch Button */
+html[data-theme="light"] button[title*="Chrome"],
+html[data-theme="light"] .studio-app-card button.bg-blue-500\/10 {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #BFDBFE !important;
+  color: #1D4ED8 !important;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.05) !important;
+}
+
+html[data-theme="light"] button[title*="Chrome"]:hover,
+html[data-theme="light"] .studio-app-card button.bg-blue-500\/10:hover {
+  background-color: #DBEAFE !important;
+  color: #1E40AF !important;
+  border-color: #3B82F6 !important;
+}
+
+/* Edge Launch Button */
+html[data-theme="light"] button[title*="Edge"],
+html[data-theme="light"] .studio-app-card button.bg-teal-500\/10 {
+  background-color: #F0FDFA !important;
+  border: 1.5px solid #99F6E4 !important;
+  color: #0F766E !important;
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.05) !important;
+}
+
+html[data-theme="light"] button[title*="Edge"]:hover,
+html[data-theme="light"] .studio-app-card button.bg-teal-500\/10:hover {
+  background-color: #CCFBF1 !important;
+  color: #115E59 !important;
+  border-color: #14B8A6 !important;
+}
+
+/* Create App Screen: Target Browser Selection Panel */
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #BFDBFE !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.05) !important;
+}
+
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 p,
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 span {
+  color: #1E3A8A !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 button.bg-\[\#070C18\] {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 button.bg-\[\#070C18\]:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 button.bg-blue-600\/25 {
+  background-color: #DBEAFE !important;
+  border: 1.5px solid #2563EB !important;
+  color: #1D4ED8 !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15) !important;
+}
+
+html[data-theme="light"] .app-form-card div.bg-blue-500\/10.border-blue-400\/25 button.bg-emerald-600\/25 {
+  background-color: #D1FAE5 !important;
+  border: 1.5px solid #059669 !important;
+  color: #047857 !important;
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.15) !important;
+}
+
+/* Account Picker Modal in Dashboard */
+html[data-theme="light"] div.bg-\[\#090E1B\] {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 25px 60px -10px rgba(15, 23, 42, 0.3) !important;
+}
+
+html[data-theme="light"] div.bg-\[\#090E1B\] h3 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] div.bg-\[\#090E1B\] p {
+  color: #334155 !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="light"] div.bg-\[\#090E1B\] div.bg-black\/40 {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+}
+
+html[data-theme="light"] div.bg-\[\#090E1B\] div.bg-black\/40 span {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+/* Floating Toast Notification */
+html[data-theme="light"] div.bg-blue-950\/90 {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #1E3A8A !important;
+  font-weight: 600 !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] div.bg-blue-950\/90 span {
+  color: #1E3A8A !important;
+}
+
+/* --------------------------------------------------------------------------
+   14. Home Studio Platform Features Section & Cards
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .home-features-section {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 6px 20px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .home-features-section h3 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .home-features-section p {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .btn-features-guide {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.08) !important;
+}
+
+html[data-theme="light"] .btn-features-guide:hover {
+  background-color: #DBEAFE !important;
+  border-color: #3B82F6 !important;
+  color: #1E40AF !important;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15) !important;
+}
+
+html[data-theme="light"] .home-feature-card {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .home-feature-card:hover {
+  background-color: #EFF6FF !important;
+  border-color: #93C5FD !important;
+  box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.12) !important;
+  transform: translateY(-2px);
+}
+
+html[data-theme="light"] .home-feature-card h4 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .home-feature-card p {
+  color: #334155 !important;
+  font-weight: 450 !important;
+}
+
+/* --------------------------------------------------------------------------
+   15. Safe & Secure • Trusted by Google Callouts & Badges
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .google-trust-badge {
+  background-color: #ECFDF5 !important;
+  border: 1.5px solid #A7F3D0 !important;
+  color: #065F46 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .google-security-callout {
+  background-color: #ECFDF5 !important;
+  border: 1.5px solid #6EE7B7 !important;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08) !important;
+}
+
+html[data-theme="light"] .google-security-callout h5 {
+  color: #065F46 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .google-security-callout p {
+  color: #047857 !important;
+  font-weight: 450 !important;
+}
+
+html[data-theme="light"] .google-security-callout strong {
+  color: #064E3B !important;
+}
+
+/* --------------------------------------------------------------------------
+   16. PIN Security Don'ts Advisory Box
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .pin-donts-box {
+  background-color: #FFFBEB !important;
+  border: 1.5px solid #FDE68A !important;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.08) !important;
+}
+
+html[data-theme="light"] .pin-donts-box h4 {
+  color: #92400E !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .pin-donts-box .bg-black\/30 {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #FEF3C7 !important;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.05) !important;
+}
+
+html[data-theme="light"] .pin-donts-box span {
+  color: #92400E !important;
+}
+
+html[data-theme="light"] .pin-donts-box strong {
+  color: #78350F !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .pin-donts-box code {
+  background-color: #FEF3C7 !important;
+  color: #B45309 !important;
+  border: 1px solid #FDE68A !important;
+}
+
+/* --------------------------------------------------------------------------
+   17. Dedicated Features Screen & Comparison Table (FeaturesScreen.tsx)
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] table {
+  border-color: #CBD5E1 !important;
+}
+
+html[data-theme="light"] table thead tr {
+  background-color: #F8FAFC !important;
+  border-bottom: 1.5px solid #CBD5E1 !important;
+}
+
+html[data-theme="light"] table thead th {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] table tbody tr {
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
+html[data-theme="light"] table tbody tr:hover {
+  background-color: #F8FAFC !important;
+}
+
+html[data-theme="light"] table tbody td {
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .FeaturesScreen .app-form-card,
+html[data-theme="light"] main .app-form-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] footer {
+  border-color: #CBD5E1 !important;
+  color: #64748B !important;
 }

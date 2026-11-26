@@ -37,6 +37,10 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       storage::load_config,
       storage::save_config,
+      storage::load_settings,
+      storage::save_settings,
+      storage::export_config,
+      storage::import_config,
       window_manager::launch_profile,
       window_manager::get_active_sessions,
       window_manager::open_picker_popup,

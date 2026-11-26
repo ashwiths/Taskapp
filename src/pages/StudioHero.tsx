@@ -1,6 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Settings } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
+import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import ThemeToggle from '../components/ThemeToggle';
 
 export interface StudioHeroProps {
@@ -9,6 +11,8 @@ export interface StudioHeroProps {
   onExploreClick?: () => void;
   onDashboardClick?: () => void;
   onCreateAppClick?: () => void;
+  onOpenSettings?: () => void;
+  onFeaturesClick?: () => void;
 }
 
 export const StudioHero: React.FC<StudioHeroProps> = ({
@@ -17,6 +21,8 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
   onExploreClick,
   onDashboardClick,
   onCreateAppClick,
+  onOpenSettings,
+  onFeaturesClick,
 }) => {
   const handleDashboard = onNavigateDashboard || onDashboardClick || onExploreClick;
   const handleCreate = onCreateApp || onCreateAppClick;
@@ -24,13 +30,13 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
   return (
     <section className="hero-section-root min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 select-none">
       {/* --- Ambient Smoky Organic Light Mesh & Fluid Layer (Bottom Right / Center) --- */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden contain-paint">
+      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden [contain:paint]">
         {/* Deep navy base gradient backdrop */}
         <div className="hero-bg-gradient absolute inset-0 bg-gradient-to-b from-[#03060E] via-[#050B16] to-[#03060E]" />
 
         {/* Primary soft, organic glowing ambient mesh (#7BA3D1, #B8D0EB, #1E3A5F) - GPU Accelerated */}
         <div
-          className="absolute -bottom-28 -right-16 md:right-4 w-[560px] md:w-[840px] h-[420px] md:h-[580px] rounded-full blur-3xl opacity-60 animate-mesh-primary pointer-events-none"
+          className="absolute -bottom-28 -right-16 md:right-4 w-[560px] md:w-[840px] h-[420px] md:h-[580px] rounded-full blur-lg opacity-60 animate-mesh-primary pointer-events-none will-change-transform transform-gpu"
           style={{
             background:
               'radial-gradient(circle at 65% 65%, rgba(184, 208, 235, 0.45) 0%, rgba(123, 163, 209, 0.32) 32%, rgba(30, 58, 95, 0.45) 68%, transparent 85%)',
@@ -39,20 +45,29 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
 
         {/* Secondary organic deep cobalt drift mesh - GPU Accelerated */}
         <div
-          className="absolute -bottom-40 right-1/4 w-[460px] md:w-[680px] h-[360px] md:h-[480px] rounded-full blur-2xl opacity-50 animate-mesh-secondary pointer-events-none"
+          className="absolute -bottom-40 right-1/4 w-[460px] md:w-[680px] h-[360px] md:h-[480px] rounded-full blur-md opacity-50 animate-mesh-secondary pointer-events-none will-change-transform transform-gpu"
           style={{
             background:
               'radial-gradient(circle, rgba(123, 163, 209, 0.3) 0%, rgba(30, 58, 95, 0.5) 50%, transparent 80%)',
           }}
         />
 
-        {/* 3D Fluid Wave Ribbon Texture (Screen blend over glowing mesh) */}
+        {/* 3D Fluid Wave Ribbon Texture (Screen blend over glowing mesh) - Dark Mode */}
         <img
           src={heroFluidWave}
-          alt="Luminous Wave"
+          alt="Luminous Dark Wave"
           loading="eager"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-85 select-none pointer-events-none transform-gpu"
+          className="hero-wave-dark absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-85 select-none pointer-events-none transform-gpu"
+        />
+
+        {/* 3D Fluid Wave Ribbon Texture - Light Mode (High Definition Pearlescent Silk) */}
+        <img
+          src={lightFluidWave}
+          alt="Luminous Light Wave"
+          loading="eager"
+          decoding="async"
+          className="hero-wave-light absolute inset-0 w-full h-full object-cover object-bottom opacity-90 select-none pointer-events-none transform-gpu"
         />
 
         {/* Soft vignette to anchor text clarity */}
@@ -73,14 +88,21 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             <button
               type="button"
               onClick={handleDashboard}
-              className="text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
+              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
             >
               Dashboard
             </button>
             <button
               type="button"
+              onClick={onFeaturesClick}
+              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
+            >
+              Features
+            </button>
+            <button
+              type="button"
               onClick={handleCreate}
-              className="text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
+              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
             >
               Create App
             </button>
@@ -88,22 +110,32 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
 
           {/* Center Brand Mark: "Taskapp" in refined serif */}
           <div className="absolute left-1/2 -translate-x-1/2">
-            <h1 className="font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] cursor-default font-normal">
+            <h1 className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] cursor-default font-normal">
               Taskapp
             </h1>
           </div>
 
-          {/* Right Action Buttons: Theme Toggle (Ink Bleed) & Grid button */}
-          <div className="flex items-center gap-3">
+          {/* Right Action Buttons: Theme Toggle (Ink Bleed), Settings & Grid button */}
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
+            {onOpenSettings && (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                title="Studio Settings"
+                className="hero-settings-btn w-8 h-8 border border-white/15 hover:border-white/40 rounded-[4px] flex items-center justify-center text-slate-300 hover:text-[#EAE6DF] transition-colors cursor-pointer bg-white/[0.02]"
+              >
+                <Settings className="w-3.5 h-3.5 opacity-80" />
+              </button>
+            )}
             <button
               type="button"
               onClick={handleDashboard}
               title="Open Studio Dashboard"
-              className="w-8 h-8 border border-white/15 hover:border-white/40 rounded-[4px] flex items-center justify-center text-slate-300 hover:text-[#EAE6DF] transition-colors cursor-pointer bg-white/[0.02]"
+              className="hero-grid-btn w-8 h-8 border border-white/15 hover:border-white/40 rounded-[4px] flex items-center justify-center text-slate-300 hover:text-[#EAE6DF] transition-colors cursor-pointer bg-white/[0.02]"
             >
               <svg
-                className="w-3.5 h-3.5 opacity-80"
+                className="w-3.5 h-3.5 opacity-80 hero-grid-icon"
                 viewBox="0 0 16 16"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -127,7 +159,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
               transition={{ duration: 0.95, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-visible w-full"
             >
-              <h2 className="font-serif font-normal uppercase text-[clamp(2.8rem,7.5vw,7.2rem)] leading-[0.9] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
+              <h2 className="hero-title-main font-serif font-normal uppercase text-[clamp(2.8rem,7.5vw,7.2rem)] leading-[0.9] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
                 BUILDING YOUR
               </h2>
             </motion.div>
@@ -139,7 +171,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
               transition={{ duration: 0.95, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-visible w-full"
             >
-              <h2 className="font-serif font-normal uppercase text-[clamp(2.8rem,7.5vw,7.2rem)] leading-[0.92] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
+              <h2 className="hero-title-main font-serif font-normal uppercase text-[clamp(2.8rem,7.5vw,7.2rem)] leading-[0.92] tracking-[-0.02em] text-[#EAE6DF] whitespace-nowrap select-text [text-shadow:0_4px_20px_rgba(0,0,0,0.7)]">
                 DAILY WORKSPACE
               </h2>
             </motion.div>
@@ -151,7 +183,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
               transition={{ duration: 1.05, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
               className="w-full flex justify-end"
             >
-              <p className="font-serif italic font-light text-[clamp(1.5rem,3.8vw,3.6rem)] leading-[1.05] text-[#EAE6DF]/95 self-end mr-2 md:mr-6 -mt-1 md:-mt-3 select-text [text-shadow:0_4px_24px_rgba(255,255,255,0.1)]">
+              <p className="hero-subtitle-script font-serif italic font-light text-[clamp(1.5rem,3.8vw,3.6rem)] leading-[1.05] text-[#EAE6DF]/95 self-end mr-2 md:mr-6 -mt-1 md:-mt-3 select-text [text-shadow:0_4px_24px_rgba(255,255,255,0.1)]">
                 seamlessly across accounts
               </p>
             </motion.div>
@@ -166,7 +198,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
           className="w-full flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 pt-2"
         >
           {/* Bottom Left Editorial Description */}
-          <div className="max-w-xs text-[11px] md:text-xs leading-relaxed text-slate-400/90 font-light font-sans">
+          <div className="hero-footer-desc max-w-xs text-[11px] md:text-xs leading-relaxed text-slate-400/90 font-light font-sans">
             Universal launcher for multiple Web & desktop apps. Customize, isolate sessions, and pin them directly to your Windows taskbar.
           </div>
 
@@ -174,7 +206,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
           <button
             type="button"
             onClick={handleDashboard}
-            className="group inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer py-1 font-sans"
+            className="hero-explore-btn group inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer py-1 font-sans"
           >
             <span>Explore Studio</span>
             <span className="transform transition-transform duration-300 group-hover:translate-y-0.5 text-xs">

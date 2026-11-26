@@ -325,8 +325,27 @@ pub async fn handle_app_trigger(app: AppHandle, app_id: String) -> Result<(), St
 
     match target_app {
         Some(config) => {
-            // Option 1: Chrome / Edge multi-account mode -> ALWAYS ask which account!
+            // Option 1: Chrome / Edge multi-account mode
             if config.launch_mode.as_deref() == Some("system_browser") {
+                // If user chose "always_launch_specific", launch the primary account directly!
+                if config.launch_policy.as_deref() == Some("always_launch_specific")
+                    || config.launch_policy.as_deref() == Some("default_profile")
+                {
+                    let default_prof = config
+                        .default_profile_id
+                        .as_ref()
+                        .and_then(|def_id| config.profiles.iter().find(|p| &p.id == def_id))
+                        .or_else(|| config.profiles.first());
+
+                    if let Some(prof) = default_prof {
+                        let target_url = prof.custom_url.clone().unwrap_or_else(|| config.base_url.clone());
+                        let browser = config.browser_preference.as_deref().unwrap_or("chrome");
+                        launch_system_browser(app, target_url, Some(prof.label.clone()), Some(browser.to_string())).await?;
+                        return Ok(());
+                    }
+                }
+
+                // Default / Recommended: Ask Every Time (Account Picker popup)
                 open_picker_popup(app, app_id).await?;
                 return Ok(());
             }

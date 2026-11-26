@@ -1,0 +1,216 @@
+import { NOISE_CELLS } from "/src/ink-bleed/gl/noiseTexture.ts";
+/** Fullscreen triangle generated from gl_VertexID — no buffers needed. */
+export const FULLSCREEN_VERT = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+/**
+* Ink bleed between two full-document snapshots.
+*
+* Coordinate spaces:
+*  - device px:  gl_FragCoord, flipped to top-left origin
+*  - CSS px:     device px / uCanvasScale (viewport-relative)
+*  - texture px: device px * map.x + map.yz (scale ratio + scroll offset in whole texels);
+*                map.w = 1 flips Y for framebuffer-rendered sources (the frozen composite)
+*  - noise space: (CSS px - click) / uRef, so the pattern scales with the viewport
+*
+* The mask is a signed field f in CSS px (f < 0 = inked):
+*   f = d - R * reach(p)  - tendrils(p)  + fibre(p)  - cleanup
+*  reach    : domain-warped fbm (big irregular blob) + direction-only fbm (anisotropic
+*             lobes, so the drop is irregular even while tiny)
+*  tendrils : ridged fbm sampled on the unit direction, offset by distance so the
+*             ridges curl and branch as they travel outward
+*  fibre    : static screen-space noise (paper fibres) that feathers the frontier
+*  cleanup  : guarantees full coverage as progress -> 1
+*/
+export const INK_FRAG = `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform sampler2D uFrom;
+uniform sampler2D uTo;
+uniform vec2 uFromSize;     // texture px
+uniform vec2 uToSize;       // texture px
+uniform vec4 uFromMap;      // (texture px per device px, offset x, offset y, flipY)
+uniform vec4 uToMap;
+uniform float uCanvasScale; // device px per CSS px
+uniform vec2 uRes;          // canvas device px
+
+uniform vec2 uCenter;       // CSS px, viewport-relative
+uniform float uRadius;      // CSS px, eased base radius
+uniform float uCleanup;     // CSS px, extra uniform reach that guarantees full coverage at the end
+uniform float uTime;        // seconds since click (scaled by slow-mo)
+uniform float uRef;         // CSS px, noise reference length (max viewport side)
+uniform vec2 uSeed;
+uniform mat2 uSeedRot;
+
+uniform float uTendril;     // tendril intensity, 0..2
+uniform float uNoiseScale;  // noise frequency multiplier
+uniform float uSoftness;    // frontier half-width, CSS px
+uniform float uDrift;       // time evolution speed
+uniform vec3 uRimColor;     // pigment colour pooled at the frontier
+
+out vec4 outColor;
+
+// Shape budget: how far (relative to R) the blob may lead / lag the base circle.
+const float A_LOBE = 0.22;
+const float A_BLOB = 0.20;
+const float A_SUM = A_LOBE + A_BLOB;
+const float TENDRIL_REACH = 0.24; // x R x uTendril
+const float FIBRE_PX = 1.8;
+const float THIN_MAX_PX = 26.0;
+const float SPECK_PX = 18.0;
+const float HAZE_PX = 16.0; // must stay <= SPECK_PX (outer bound)
+
+// ---------- noise ----------
+
+// Precomputed tileable gradient noise (see noiseTexture.ts): one lattice unit per
+// 1/NOISE_CELLS of the texture. textureLod keeps sampling independent of derivatives,
+// which are undefined inside the early-out branches above.
+uniform sampler2D uNoise;
+const float INV_CELLS = 1.0 / ${NOISE_CELLS.toFixed(1)};
+
+// Gradient noise, roughly [-1, 1].
+float gnoise(vec2 p) {
+  return textureLod(uNoise, p * INV_CELLS, 0.0).r * 2.0 - 1.0;
+}
+
+// Second, decorrelated channel (fibres, speckles).
+float gnoise2(vec2 p) {
+  return textureLod(uNoise, p * INV_CELLS, 0.0).g * 2.0 - 1.0;
+}
+
+const mat2 OCT = mat2(0.8, 0.6, -0.6, 0.8) * 2.03;
+
+float fbm3(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 3; i++) { s += a * gnoise(p); p = OCT * p + 17.13; a *= 0.5; }
+  return s / 0.875;
+}
+
+float fbm4(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { s += a * gnoise(p); p = OCT * p + 17.13; a *= 0.5; }
+  return s / 0.9375;
+}
+
+float fbm5(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) { s += a * gnoise(p); p = OCT * p + 17.13; a *= 0.5; }
+  return s / 0.96875;
+}
+
+// ---------- snapshots ----------
+
+vec3 sampleDoc(sampler2D tex, vec2 size, vec4 map, vec2 devPx) {
+  vec2 texPx = devPx * map.x + map.yz;
+  if (map.w > 0.5) texPx.y = size.y - texPx.y;
+  vec2 uv = clamp(texPx, vec2(0.5), size - 0.5) / size;
+  return texture(tex, uv).rgb;
+}
+
+void main() {
+  vec2 devPx = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 css = devPx / uCanvasScale;
+  vec2 rel = css - uCenter;
+  float d = length(rel);
+  float R = uRadius;
+  float cleanup = uCleanup;
+
+  // Conservative bounds on f: skip the noise entirely far from the frontier.
+  float inner = R * (1.0 - A_SUM) + cleanup - FIBRE_PX - THIN_MAX_PX - uSoftness * 2.0;
+  float outer = R * (1.0 + A_SUM) * (1.0 + TENDRIL_REACH * uTendril) + cleanup + FIBRE_PX + SPECK_PX + uSoftness * 2.0;
+  if (d < inner) {
+    outColor = vec4(sampleDoc(uTo, uToSize, uToMap, devPx), 1.0);
+    return;
+  }
+  if (d > outer) {
+    outColor = vec4(sampleDoc(uFrom, uFromSize, uFromMap, devPx), 1.0);
+    return;
+  }
+
+  float t = uTime * uDrift;
+  vec2 p = rel / uRef;
+  vec2 dir = uSeedRot * (rel / max(d, 1e-3));
+  float ns = uNoiseScale;
+
+  // Domain warp, evolving over time so the edge boils rather than scales.
+  vec2 q = p * (2.4 * ns) + uSeed;
+  vec2 w = vec2(
+    fbm3(q + vec2(0.0, 0.31 * t)),
+    fbm3(q + vec2(5.2, 1.3) - vec2(0.27 * t, 0.0))
+  );
+
+  // Large irregular blob (warped fbm in page space: lazy at small radii, rich at large)
+  // + smooth direction-only lobes so even a tiny drop is lopsided (anisotropy).
+  float blob = fbm5(q + 2.3 * w + vec2(0.12 * t, -0.08 * t));
+  vec2 lq = dir * 0.9 + uSeed.yx * 0.37 + vec2(0.06 * t);
+  float lobes = gnoise(lq) * 0.75 + gnoise(lq * 2.1 + 9.1) * 0.25;
+  float reach = clamp(1.0 + A_LOBE * 1.6 * lobes + A_BLOB * 1.5 * blob, 1.0 - A_SUM, 1.0 + A_SUM);
+  float f = d - R * reach;
+
+  // Tendrils: thin filaments along the zero-lines of an fbm sampled on the direction
+  // circle. The distance term shifts the lines sideways as they extend (curl), the warp
+  // bends them, and the fbm octaves make them fork. Each filament has a length (varying
+  // per direction) and a width that tapers to a point at the tip.
+  float gate = smoothstep(-0.35, 0.4, fbm3(dir * 1.6 + uSeed * 0.61 + 3.7));
+  vec2 tq = dir * (2.2 * ns) + (d / uRef) * vec2(2.6, -1.9) * ns + 1.2 * w + uSeed * 1.7 + vec2(0.0, 0.18 * t);
+  float n = fbm4(tq);
+  float ridgePx = abs(n) * max(d, 24.0) / (4.0 * ns); // ~px distance to the filament's spine
+  float lenN = gnoise(dir * 3.1 + uSeed * 0.43 + vec2(0.1 * t)) * 0.5 + 0.5;
+  float L = uTendril * TENDRIL_REACH * R * gate * (0.35 + 0.65 * lenN);
+  float along = clamp(f / max(L, 1.0), 0.0, 1.0); // 0 at the blob edge, 1 at the tip
+  float width = clamp(R * 0.022, 1.5, 9.0) * (1.0 - along * along) * gate;
+  float ft = max(f - L, ridgePx - width);
+  // Smooth union: filaments flare into the blob instead of meeting it at a crease.
+  float k = 6.0;
+  float hh = clamp(0.5 + 0.5 * (ft - f) / k, 0.0, 1.0);
+  f = mix(ft, f, hh) - k * hh * (1.0 - hh);
+
+  // Paper fibres: static in screen space so they don't shimmer.
+  vec2 fq = css * 0.34 + uSeed * 13.0;
+  float fibre = gnoise2(fq) * 0.65 + gnoise2(OCT * fq + 5.3) * 0.35; // rotated octave hides the 32-unit tile
+  f += fibre * FIBRE_PX;
+
+  f -= cleanup;
+
+  // ---------- compositing ----------
+  float soft = max(uSoftness, 0.6);
+  float inked = 1.0 - smoothstep(-soft, soft, f);
+
+  // Ink thins just behind the frontier: ~0.6 density, rising to solid. Width varies with
+  // the blob noise so the band never reads as a uniform outline.
+  float thinW = mix(3.0, THIN_MAX_PX, clamp(blob * 0.8 + 0.3, 0.0, 1.0));
+  float density = mix(0.6, 1.0, smoothstep(0.0, thinW, -f));
+  float cov = inked * density;
+
+  // Diffusion haze: a faint translucent gradient just ahead of the hard frontier, patchy
+  // (driven by the fibre noise) so it reads as pigment bleeding into wet paper.
+  float hazeW = mix(4.0, HAZE_PX, clamp(0.5 + 0.5 * blob, 0.0, 1.0));
+  float haze = (1.0 - smoothstep(0.0, hazeW, f)) * smoothstep(-0.3, 0.6, 0.35 * fibre + w.x);
+  cov = max(cov, haze * 0.24 * step(0.0, f));
+
+  // Speckles: isolated droplets just ahead of the frontier, rarer with distance.
+  float ahead = clamp(f / SPECK_PX, 0.0, 1.0);
+  if (f > 0.0 && ahead < 1.0) {
+    float sn = gnoise2(css * 0.55 + uSeed * 7.0 + 41.0) * 0.5 + 0.5;
+    float th = mix(0.80, 0.96, ahead);
+    cov = max(cov, smoothstep(th, th + 0.04, sn) * 0.75 * (1.0 - ahead));
+  }
+
+  vec3 from = sampleDoc(uFrom, uFromSize, uFromMap, devPx);
+  vec3 to = sampleDoc(uTo, uToSize, uToMap, devPx);
+  vec3 col = mix(from, to, cov);
+
+  // Pigment rim pooled at the frontier (darker for ink, brighter for bleach).
+  float rimX = (f + soft * 1.1) / (soft * 1.4 + 1.2);
+  float rim = exp(-rimX * rimX) * inked;
+  col = mix(col, uRimColor, rim * 0.45);
+
+  outColor = vec4(col, 1.0);
+}
+`;
+
+//# sourceMappingURL=data:application/json;base64,eyJtYXBwaW5ncyI6IkFBQUEsU0FBUyxtQkFBbUI7O0FBRzVCLE9BQU8sTUFBTSxrQkFBNkI7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUEwQjFDLE9BQU8sTUFBTSxXQUFzQjs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O2dDQTZDSCxZQUFZLFFBQVEsQ0FBQyxFQUFFIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbInNoYWRlcnMudHMiXSwidmVyc2lvbiI6Mywic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgTk9JU0VfQ0VMTFMgfSBmcm9tICcuL25vaXNlVGV4dHVyZSc7XHJcblxyXG4vKiogRnVsbHNjcmVlbiB0cmlhbmdsZSBnZW5lcmF0ZWQgZnJvbSBnbF9WZXJ0ZXhJRCDigJQgbm8gYnVmZmVycyBuZWVkZWQuICovXHJcbmV4cG9ydCBjb25zdCBGVUxMU0NSRUVOX1ZFUlQgPSAvKiBnbHNsICovIGAjdmVyc2lvbiAzMDAgZXNcclxudm9pZCBtYWluKCkge1xyXG4gIHZlYzIgcCA9IHZlYzIoZmxvYXQoKGdsX1ZlcnRleElEIDw8IDEpICYgMiksIGZsb2F0KGdsX1ZlcnRleElEICYgMikpO1xyXG4gIGdsX1Bvc2l0aW9uID0gdmVjNChwICogMi4wIC0gMS4wLCAwLjAsIDEuMCk7XHJcbn1cclxuYDtcclxuXHJcbi8qKlxyXG4gKiBJbmsgYmxlZWQgYmV0d2VlbiB0d28gZnVsbC1kb2N1bWVudCBzbmFwc2hvdHMuXHJcbiAqXHJcbiAqIENvb3JkaW5hdGUgc3BhY2VzOlxyXG4gKiAgLSBkZXZpY2UgcHg6ICBnbF9GcmFnQ29vcmQsIGZsaXBwZWQgdG8gdG9wLWxlZnQgb3JpZ2luXHJcbiAqICAtIENTUyBweDogICAgIGRldmljZSBweCAvIHVDYW52YXNTY2FsZSAodmlld3BvcnQtcmVsYXRpdmUpXHJcbiAqICAtIHRleHR1cmUgcHg6IGRldmljZSBweCAqIG1hcC54ICsgbWFwLnl6IChzY2FsZSByYXRpbyArIHNjcm9sbCBvZmZzZXQgaW4gd2hvbGUgdGV4ZWxzKTtcclxuICogICAgICAgICAgICAgICAgbWFwLncgPSAxIGZsaXBzIFkgZm9yIGZyYW1lYnVmZmVyLXJlbmRlcmVkIHNvdXJjZXMgKHRoZSBmcm96ZW4gY29tcG9zaXRlKVxyXG4gKiAgLSBub2lzZSBzcGFjZTogKENTUyBweCAtIGNsaWNrKSAvIHVSZWYsIHNvIHRoZSBwYXR0ZXJuIHNjYWxlcyB3aXRoIHRoZSB2aWV3cG9ydFxyXG4gKlxyXG4gKiBUaGUgbWFzayBpcyBhIHNpZ25lZCBmaWVsZCBmIGluIENTUyBweCAoZiA8IDAgPSBpbmtlZCk6XHJcbiAqICAgZiA9IGQgLSBSICogcmVhY2gocCkgIC0gdGVuZHJpbHMocCkgICsgZmlicmUocCkgIC0gY2xlYW51cFxyXG4gKiAgcmVhY2ggICAgOiBkb21haW4td2FycGVkIGZibSAoYmlnIGlycmVndWxhciBibG9iKSArIGRpcmVjdGlvbi1vbmx5IGZibSAoYW5pc290cm9waWNcclxuICogICAgICAgICAgICAgbG9iZXMsIHNvIHRoZSBkcm9wIGlzIGlycmVndWxhciBldmVuIHdoaWxlIHRpbnkpXHJcbiAqICB0ZW5kcmlscyA6IHJpZGdlZCBmYm0gc2FtcGxlZCBvbiB0aGUgdW5pdCBkaXJlY3Rpb24sIG9mZnNldCBieSBkaXN0YW5jZSBzbyB0aGVcclxuICogICAgICAgICAgICAgcmlkZ2VzIGN1cmwgYW5kIGJyYW5jaCBhcyB0aGV5IHRyYXZlbCBvdXR3YXJkXHJcbiAqICBmaWJyZSAgICA6IHN0YXRpYyBzY3JlZW4tc3BhY2Ugbm9pc2UgKHBhcGVyIGZpYnJlcykgdGhhdCBmZWF0aGVycyB0aGUgZnJvbnRpZXJcclxuICogIGNsZWFudXAgIDogZ3VhcmFudGVlcyBmdWxsIGNvdmVyYWdlIGFzIHByb2dyZXNzIC0+IDFcclxuICovXHJcbmV4cG9ydCBjb25zdCBJTktfRlJBRyA9IC8qIGdsc2wgKi8gYCN2ZXJzaW9uIDMwMCBlc1xyXG5wcmVjaXNpb24gaGlnaHAgZmxvYXQ7XHJcbnByZWNpc2lvbiBoaWdocCBpbnQ7XHJcblxyXG51bmlmb3JtIHNhbXBsZXIyRCB1RnJvbTtcclxudW5pZm9ybSBzYW1wbGVyMkQgdVRvO1xyXG51bmlmb3JtIHZlYzIgdUZyb21TaXplOyAgICAgLy8gdGV4dHVyZSBweFxyXG51bmlmb3JtIHZlYzIgdVRvU2l6ZTsgICAgICAgLy8gdGV4dHVyZSBweFxyXG51bmlmb3JtIHZlYzQgdUZyb21NYXA7ICAgICAgLy8gKHRleHR1cmUgcHggcGVyIGRldmljZSBweCwgb2Zmc2V0IHgsIG9mZnNldCB5LCBmbGlwWSlcclxudW5pZm9ybSB2ZWM0IHVUb01hcDtcclxudW5pZm9ybSBmbG9hdCB1Q2FudmFzU2NhbGU7IC8vIGRldmljZSBweCBwZXIgQ1NTIHB4XHJcbnVuaWZvcm0gdmVjMiB1UmVzOyAgICAgICAgICAvLyBjYW52YXMgZGV2aWNlIHB4XHJcblxyXG51bmlmb3JtIHZlYzIgdUNlbnRlcjsgICAgICAgLy8gQ1NTIHB4LCB2aWV3cG9ydC1yZWxhdGl2ZVxyXG51bmlmb3JtIGZsb2F0IHVSYWRpdXM7ICAgICAgLy8gQ1NTIHB4LCBlYXNlZCBiYXNlIHJhZGl1c1xyXG51bmlmb3JtIGZsb2F0IHVDbGVhbnVwOyAgICAgLy8gQ1NTIHB4LCBleHRyYSB1bmlmb3JtIHJlYWNoIHRoYXQgZ3VhcmFudGVlcyBmdWxsIGNvdmVyYWdlIGF0IHRoZSBlbmRcclxudW5pZm9ybSBmbG9hdCB1VGltZTsgICAgICAgIC8vIHNlY29uZHMgc2luY2UgY2xpY2sgKHNjYWxlZCBieSBzbG93LW1vKVxyXG51bmlmb3JtIGZsb2F0IHVSZWY7ICAgICAgICAgLy8gQ1NTIHB4LCBub2lzZSByZWZlcmVuY2UgbGVuZ3RoIChtYXggdmlld3BvcnQgc2lkZSlcclxudW5pZm9ybSB2ZWMyIHVTZWVkO1xyXG51bmlmb3JtIG1hdDIgdVNlZWRSb3Q7XHJcblxyXG51bmlmb3JtIGZsb2F0IHVUZW5kcmlsOyAgICAgLy8gdGVuZHJpbCBpbnRlbnNpdHksIDAuLjJcclxudW5pZm9ybSBmbG9hdCB1Tm9pc2VTY2FsZTsgIC8vIG5vaXNlIGZyZXF1ZW5jeSBtdWx0aXBsaWVyXHJcbnVuaWZvcm0gZmxvYXQgdVNvZnRuZXNzOyAgICAvLyBmcm9udGllciBoYWxmLXdpZHRoLCBDU1MgcHhcclxudW5pZm9ybSBmbG9hdCB1RHJpZnQ7ICAgICAgIC8vIHRpbWUgZXZvbHV0aW9uIHNwZWVkXHJcbnVuaWZvcm0gdmVjMyB1UmltQ29sb3I7ICAgICAvLyBwaWdtZW50IGNvbG91ciBwb29sZWQgYXQgdGhlIGZyb250aWVyXHJcblxyXG5vdXQgdmVjNCBvdXRDb2xvcjtcclxuXHJcbi8vIFNoYXBlIGJ1ZGdldDogaG93IGZhciAocmVsYXRpdmUgdG8gUikgdGhlIGJsb2IgbWF5IGxlYWQgLyBsYWcgdGhlIGJhc2UgY2lyY2xlLlxyXG5jb25zdCBmbG9hdCBBX0xPQkUgPSAwLjIyO1xyXG5jb25zdCBmbG9hdCBBX0JMT0IgPSAwLjIwO1xyXG5jb25zdCBmbG9hdCBBX1NVTSA9IEFfTE9CRSArIEFfQkxPQjtcclxuY29uc3QgZmxvYXQgVEVORFJJTF9SRUFDSCA9IDAuMjQ7IC8vIHggUiB4IHVUZW5kcmlsXHJcbmNvbnN0IGZsb2F0IEZJQlJFX1BYID0gMS44O1xyXG5jb25zdCBmbG9hdCBUSElOX01BWF9QWCA9IDI2LjA7XHJcbmNvbnN0IGZsb2F0IFNQRUNLX1BYID0gMTguMDtcclxuY29uc3QgZmxvYXQgSEFaRV9QWCA9IDE2LjA7IC8vIG11c3Qgc3RheSA8PSBTUEVDS19QWCAob3V0ZXIgYm91bmQpXHJcblxyXG4vLyAtLS0tLS0tLS0tIG5vaXNlIC0tLS0tLS0tLS1cclxuXHJcbi8vIFByZWNvbXB1dGVkIHRpbGVhYmxlIGdyYWRpZW50IG5vaXNlIChzZWUgbm9pc2VUZXh0dXJlLnRzKTogb25lIGxhdHRpY2UgdW5pdCBwZXJcclxuLy8gMS9OT0lTRV9DRUxMUyBvZiB0aGUgdGV4dHVyZS4gdGV4dHVyZUxvZCBrZWVwcyBzYW1wbGluZyBpbmRlcGVuZGVudCBvZiBkZXJpdmF0aXZlcyxcclxuLy8gd2hpY2ggYXJlIHVuZGVmaW5lZCBpbnNpZGUgdGhlIGVhcmx5LW91dCBicmFuY2hlcyBhYm92ZS5cclxudW5pZm9ybSBzYW1wbGVyMkQgdU5vaXNlO1xyXG5jb25zdCBmbG9hdCBJTlZfQ0VMTFMgPSAxLjAgLyAke05PSVNFX0NFTExTLnRvRml4ZWQoMSl9O1xyXG5cclxuLy8gR3JhZGllbnQgbm9pc2UsIHJvdWdobHkgWy0xLCAxXS5cclxuZmxvYXQgZ25vaXNlKHZlYzIgcCkge1xyXG4gIHJldHVybiB0ZXh0dXJlTG9kKHVOb2lzZSwgcCAqIElOVl9DRUxMUywgMC4wKS5yICogMi4wIC0gMS4wO1xyXG59XHJcblxyXG4vLyBTZWNvbmQsIGRlY29ycmVsYXRlZCBjaGFubmVsIChmaWJyZXMsIHNwZWNrbGVzKS5cclxuZmxvYXQgZ25vaXNlMih2ZWMyIHApIHtcclxuICByZXR1cm4gdGV4dHVyZUxvZCh1Tm9pc2UsIHAgKiBJTlZfQ0VMTFMsIDAuMCkuZyAqIDIuMCAtIDEuMDtcclxufVxyXG5cclxuY29uc3QgbWF0MiBPQ1QgPSBtYXQyKDAuOCwgMC42LCAtMC42LCAwLjgpICogMi4wMztcclxuXHJcbmZsb2F0IGZibTModmVjMiBwKSB7XHJcbiAgZmxvYXQgcyA9IDAuMCwgYSA9IDAuNTtcclxuICBmb3IgKGludCBpID0gMDsgaSA8IDM7IGkrKykgeyBzICs9IGEgKiBnbm9pc2UocCk7IHAgPSBPQ1QgKiBwICsgMTcuMTM7IGEgKj0gMC41OyB9XHJcbiAgcmV0dXJuIHMgLyAwLjg3NTtcclxufVxyXG5cclxuZmxvYXQgZmJtNCh2ZWMyIHApIHtcclxuICBmbG9hdCBzID0gMC4wLCBhID0gMC41O1xyXG4gIGZvciAoaW50IGkgPSAwOyBpIDwgNDsgaSsrKSB7IHMgKz0gYSAqIGdub2lzZShwKTsgcCA9IE9DVCAqIHAgKyAxNy4xMzsgYSAqPSAwLjU7IH1cclxuICByZXR1cm4gcyAvIDAuOTM3NTtcclxufVxyXG5cclxuZmxvYXQgZmJtNSh2ZWMyIHApIHtcclxuICBmbG9hdCBzID0gMC4wLCBhID0gMC41O1xyXG4gIGZvciAoaW50IGkgPSAwOyBpIDwgNTsgaSsrKSB7IHMgKz0gYSAqIGdub2lzZShwKTsgcCA9IE9DVCAqIHAgKyAxNy4xMzsgYSAqPSAwLjU7IH1cclxuICByZXR1cm4gcyAvIDAuOTY4NzU7XHJcbn1cclxuXHJcbi8vIC0tLS0tLS0tLS0gc25hcHNob3RzIC0tLS0tLS0tLS1cclxuXHJcbnZlYzMgc2FtcGxlRG9jKHNhbXBsZXIyRCB0ZXgsIHZlYzIgc2l6ZSwgdmVjNCBtYXAsIHZlYzIgZGV2UHgpIHtcclxuICB2ZWMyIHRleFB4ID0gZGV2UHggKiBtYXAueCArIG1hcC55ejtcclxuICBpZiAobWFwLncgPiAwLjUpIHRleFB4LnkgPSBzaXplLnkgLSB0ZXhQeC55O1xyXG4gIHZlYzIgdXYgPSBjbGFtcCh0ZXhQeCwgdmVjMigwLjUpLCBzaXplIC0gMC41KSAvIHNpemU7XHJcbiAgcmV0dXJuIHRleHR1cmUodGV4LCB1dikucmdiO1xyXG59XHJcblxyXG52b2lkIG1haW4oKSB7XHJcbiAgdmVjMiBkZXZQeCA9IHZlYzIoZ2xfRnJhZ0Nvb3JkLngsIHVSZXMueSAtIGdsX0ZyYWdDb29yZC55KTtcclxuICB2ZWMyIGNzcyA9IGRldlB4IC8gdUNhbnZhc1NjYWxlO1xyXG4gIHZlYzIgcmVsID0gY3NzIC0gdUNlbnRlcjtcclxuICBmbG9hdCBkID0gbGVuZ3RoKHJlbCk7XHJcbiAgZmxvYXQgUiA9IHVSYWRpdXM7XHJcbiAgZmxvYXQgY2xlYW51cCA9IHVDbGVhbnVwO1xyXG5cclxuICAvLyBDb25zZXJ2YXRpdmUgYm91bmRzIG9uIGY6IHNraXAgdGhlIG5vaXNlIGVudGlyZWx5IGZhciBmcm9tIHRoZSBmcm9udGllci5cclxuICBmbG9hdCBpbm5lciA9IFIgKiAoMS4wIC0gQV9TVU0pICsgY2xlYW51cCAtIEZJQlJFX1BYIC0gVEhJTl9NQVhfUFggLSB1U29mdG5lc3MgKiAyLjA7XHJcbiAgZmxvYXQgb3V0ZXIgPSBSICogKDEuMCArIEFfU1VNKSAqICgxLjAgKyBURU5EUklMX1JFQUNIICogdVRlbmRyaWwpICsgY2xlYW51cCArIEZJQlJFX1BYICsgU1BFQ0tfUFggKyB1U29mdG5lc3MgKiAyLjA7XHJcbiAgaWYgKGQgPCBpbm5lcikge1xyXG4gICAgb3V0Q29sb3IgPSB2ZWM0KHNhbXBsZURvYyh1VG8sIHVUb1NpemUsIHVUb01hcCwgZGV2UHgpLCAxLjApO1xyXG4gICAgcmV0dXJuO1xyXG4gIH1cclxuICBpZiAoZCA+IG91dGVyKSB7XHJcbiAgICBvdXRDb2xvciA9IHZlYzQoc2FtcGxlRG9jKHVGcm9tLCB1RnJvbVNpemUsIHVGcm9tTWFwLCBkZXZQeCksIDEuMCk7XHJcbiAgICByZXR1cm47XHJcbiAgfVxyXG5cclxuICBmbG9hdCB0ID0gdVRpbWUgKiB1RHJpZnQ7XHJcbiAgdmVjMiBwID0gcmVsIC8gdVJlZjtcclxuICB2ZWMyIGRpciA9IHVTZWVkUm90ICogKHJlbCAvIG1heChkLCAxZS0zKSk7XHJcbiAgZmxvYXQgbnMgPSB1Tm9pc2VTY2FsZTtcclxuXHJcbiAgLy8gRG9tYWluIHdhcnAsIGV2b2x2aW5nIG92ZXIgdGltZSBzbyB0aGUgZWRnZSBib2lscyByYXRoZXIgdGhhbiBzY2FsZXMuXHJcbiAgdmVjMiBxID0gcCAqICgyLjQgKiBucykgKyB1U2VlZDtcclxuICB2ZWMyIHcgPSB2ZWMyKFxyXG4gICAgZmJtMyhxICsgdmVjMigwLjAsIDAuMzEgKiB0KSksXHJcbiAgICBmYm0zKHEgKyB2ZWMyKDUuMiwgMS4zKSAtIHZlYzIoMC4yNyAqIHQsIDAuMCkpXHJcbiAgKTtcclxuXHJcbiAgLy8gTGFyZ2UgaXJyZWd1bGFyIGJsb2IgKHdhcnBlZCBmYm0gaW4gcGFnZSBzcGFjZTogbGF6eSBhdCBzbWFsbCByYWRpaSwgcmljaCBhdCBsYXJnZSlcclxuICAvLyArIHNtb290aCBkaXJlY3Rpb24tb25seSBsb2JlcyBzbyBldmVuIGEgdGlueSBkcm9wIGlzIGxvcHNpZGVkIChhbmlzb3Ryb3B5KS5cclxuICBmbG9hdCBibG9iID0gZmJtNShxICsgMi4zICogdyArIHZlYzIoMC4xMiAqIHQsIC0wLjA4ICogdCkpO1xyXG4gIHZlYzIgbHEgPSBkaXIgKiAwLjkgKyB1U2VlZC55eCAqIDAuMzcgKyB2ZWMyKDAuMDYgKiB0KTtcclxuICBmbG9hdCBsb2JlcyA9IGdub2lzZShscSkgKiAwLjc1ICsgZ25vaXNlKGxxICogMi4xICsgOS4xKSAqIDAuMjU7XHJcbiAgZmxvYXQgcmVhY2ggPSBjbGFtcCgxLjAgKyBBX0xPQkUgKiAxLjYgKiBsb2JlcyArIEFfQkxPQiAqIDEuNSAqIGJsb2IsIDEuMCAtIEFfU1VNLCAxLjAgKyBBX1NVTSk7XHJcbiAgZmxvYXQgZiA9IGQgLSBSICogcmVhY2g7XHJcblxyXG4gIC8vIFRlbmRyaWxzOiB0aGluIGZpbGFtZW50cyBhbG9uZyB0aGUgemVyby1saW5lcyBvZiBhbiBmYm0gc2FtcGxlZCBvbiB0aGUgZGlyZWN0aW9uXHJcbiAgLy8gY2lyY2xlLiBUaGUgZGlzdGFuY2UgdGVybSBzaGlmdHMgdGhlIGxpbmVzIHNpZGV3YXlzIGFzIHRoZXkgZXh0ZW5kIChjdXJsKSwgdGhlIHdhcnBcclxuICAvLyBiZW5kcyB0aGVtLCBhbmQgdGhlIGZibSBvY3RhdmVzIG1ha2UgdGhlbSBmb3JrLiBFYWNoIGZpbGFtZW50IGhhcyBhIGxlbmd0aCAodmFyeWluZ1xyXG4gIC8vIHBlciBkaXJlY3Rpb24pIGFuZCBhIHdpZHRoIHRoYXQgdGFwZXJzIHRvIGEgcG9pbnQgYXQgdGhlIHRpcC5cclxuICBmbG9hdCBnYXRlID0gc21vb3Roc3RlcCgtMC4zNSwgMC40LCBmYm0zKGRpciAqIDEuNiArIHVTZWVkICogMC42MSArIDMuNykpO1xyXG4gIHZlYzIgdHEgPSBkaXIgKiAoMi4yICogbnMpICsgKGQgLyB1UmVmKSAqIHZlYzIoMi42LCAtMS45KSAqIG5zICsgMS4yICogdyArIHVTZWVkICogMS43ICsgdmVjMigwLjAsIDAuMTggKiB0KTtcclxuICBmbG9hdCBuID0gZmJtNCh0cSk7XHJcbiAgZmxvYXQgcmlkZ2VQeCA9IGFicyhuKSAqIG1heChkLCAyNC4wKSAvICg0LjAgKiBucyk7IC8vIH5weCBkaXN0YW5jZSB0byB0aGUgZmlsYW1lbnQncyBzcGluZVxyXG4gIGZsb2F0IGxlbk4gPSBnbm9pc2UoZGlyICogMy4xICsgdVNlZWQgKiAwLjQzICsgdmVjMigwLjEgKiB0KSkgKiAwLjUgKyAwLjU7XHJcbiAgZmxvYXQgTCA9IHVUZW5kcmlsICogVEVORFJJTF9SRUFDSCAqIFIgKiBnYXRlICogKDAuMzUgKyAwLjY1ICogbGVuTik7XHJcbiAgZmxvYXQgYWxvbmcgPSBjbGFtcChmIC8gbWF4KEwsIDEuMCksIDAuMCwgMS4wKTsgLy8gMCBhdCB0aGUgYmxvYiBlZGdlLCAxIGF0IHRoZSB0aXBcclxuICBmbG9hdCB3aWR0aCA9IGNsYW1wKFIgKiAwLjAyMiwgMS41LCA5LjApICogKDEuMCAtIGFsb25nICogYWxvbmcpICogZ2F0ZTtcclxuICBmbG9hdCBmdCA9IG1heChmIC0gTCwgcmlkZ2VQeCAtIHdpZHRoKTtcclxuICAvLyBTbW9vdGggdW5pb246IGZpbGFtZW50cyBmbGFyZSBpbnRvIHRoZSBibG9iIGluc3RlYWQgb2YgbWVldGluZyBpdCBhdCBhIGNyZWFzZS5cclxuICBmbG9hdCBrID0gNi4wO1xyXG4gIGZsb2F0IGhoID0gY2xhbXAoMC41ICsgMC41ICogKGZ0IC0gZikgLyBrLCAwLjAsIDEuMCk7XHJcbiAgZiA9IG1peChmdCwgZiwgaGgpIC0gayAqIGhoICogKDEuMCAtIGhoKTtcclxuXHJcbiAgLy8gUGFwZXIgZmlicmVzOiBzdGF0aWMgaW4gc2NyZWVuIHNwYWNlIHNvIHRoZXkgZG9uJ3Qgc2hpbW1lci5cclxuICB2ZWMyIGZxID0gY3NzICogMC4zNCArIHVTZWVkICogMTMuMDtcclxuICBmbG9hdCBmaWJyZSA9IGdub2lzZTIoZnEpICogMC42NSArIGdub2lzZTIoT0NUICogZnEgKyA1LjMpICogMC4zNTsgLy8gcm90YXRlZCBvY3RhdmUgaGlkZXMgdGhlIDMyLXVuaXQgdGlsZVxyXG4gIGYgKz0gZmlicmUgKiBGSUJSRV9QWDtcclxuXHJcbiAgZiAtPSBjbGVhbnVwO1xyXG5cclxuICAvLyAtLS0tLS0tLS0tIGNvbXBvc2l0aW5nIC0tLS0tLS0tLS1cclxuICBmbG9hdCBzb2Z0ID0gbWF4KHVTb2Z0bmVzcywgMC42KTtcclxuICBmbG9hdCBpbmtlZCA9IDEuMCAtIHNtb290aHN0ZXAoLXNvZnQsIHNvZnQsIGYpO1xyXG5cclxuICAvLyBJbmsgdGhpbnMganVzdCBiZWhpbmQgdGhlIGZyb250aWVyOiB+MC42IGRlbnNpdHksIHJpc2luZyB0byBzb2xpZC4gV2lkdGggdmFyaWVzIHdpdGhcclxuICAvLyB0aGUgYmxvYiBub2lzZSBzbyB0aGUgYmFuZCBuZXZlciByZWFkcyBhcyBhIHVuaWZvcm0gb3V0bGluZS5cclxuICBmbG9hdCB0aGluVyA9IG1peCgzLjAsIFRISU5fTUFYX1BYLCBjbGFtcChibG9iICogMC44ICsgMC4zLCAwLjAsIDEuMCkpO1xyXG4gIGZsb2F0IGRlbnNpdHkgPSBtaXgoMC42LCAxLjAsIHNtb290aHN0ZXAoMC4wLCB0aGluVywgLWYpKTtcclxuICBmbG9hdCBjb3YgPSBpbmtlZCAqIGRlbnNpdHk7XHJcblxyXG4gIC8vIERpZmZ1c2lvbiBoYXplOiBhIGZhaW50IHRyYW5zbHVjZW50IGdyYWRpZW50IGp1c3QgYWhlYWQgb2YgdGhlIGhhcmQgZnJvbnRpZXIsIHBhdGNoeVxyXG4gIC8vIChkcml2ZW4gYnkgdGhlIGZpYnJlIG5vaXNlKSBzbyBpdCByZWFkcyBhcyBwaWdtZW50IGJsZWVkaW5nIGludG8gd2V0IHBhcGVyLlxyXG4gIGZsb2F0IGhhemVXID0gbWl4KDQuMCwgSEFaRV9QWCwgY2xhbXAoMC41ICsgMC41ICogYmxvYiwgMC4wLCAxLjApKTtcclxuICBmbG9hdCBoYXplID0gKDEuMCAtIHNtb290aHN0ZXAoMC4wLCBoYXplVywgZikpICogc21vb3Roc3RlcCgtMC4zLCAwLjYsIDAuMzUgKiBmaWJyZSArIHcueCk7XHJcbiAgY292ID0gbWF4KGNvdiwgaGF6ZSAqIDAuMjQgKiBzdGVwKDAuMCwgZikpO1xyXG5cclxuICAvLyBTcGVja2xlczogaXNvbGF0ZWQgZHJvcGxldHMganVzdCBhaGVhZCBvZiB0aGUgZnJvbnRpZXIsIHJhcmVyIHdpdGggZGlzdGFuY2UuXHJcbiAgZmxvYXQgYWhlYWQgPSBjbGFtcChmIC8gU1BFQ0tfUFgsIDAuMCwgMS4wKTtcclxuICBpZiAoZiA+IDAuMCAmJiBhaGVhZCA8IDEuMCkge1xyXG4gICAgZmxvYXQgc24gPSBnbm9pc2UyKGNzcyAqIDAuNTUgKyB1U2VlZCAqIDcuMCArIDQxLjApICogMC41ICsgMC41O1xyXG4gICAgZmxvYXQgdGggPSBtaXgoMC44MCwgMC45NiwgYWhlYWQpO1xyXG4gICAgY292ID0gbWF4KGNvdiwgc21vb3Roc3RlcCh0aCwgdGggKyAwLjA0LCBzbikgKiAwLjc1ICogKDEuMCAtIGFoZWFkKSk7XHJcbiAgfVxyXG5cclxuICB2ZWMzIGZyb20gPSBzYW1wbGVEb2ModUZyb20sIHVGcm9tU2l6ZSwgdUZyb21NYXAsIGRldlB4KTtcclxuICB2ZWMzIHRvID0gc2FtcGxlRG9jKHVUbywgdVRvU2l6ZSwgdVRvTWFwLCBkZXZQeCk7XHJcbiAgdmVjMyBjb2wgPSBtaXgoZnJvbSwgdG8sIGNvdik7XHJcblxyXG4gIC8vIFBpZ21lbnQgcmltIHBvb2xlZCBhdCB0aGUgZnJvbnRpZXIgKGRhcmtlciBmb3IgaW5rLCBicmlnaHRlciBmb3IgYmxlYWNoKS5cclxuICBmbG9hdCByaW1YID0gKGYgKyBzb2Z0ICogMS4xKSAvIChzb2Z0ICogMS40ICsgMS4yKTtcclxuICBmbG9hdCByaW0gPSBleHAoLXJpbVggKiByaW1YKSAqIGlua2VkO1xyXG4gIGNvbCA9IG1peChjb2wsIHVSaW1Db2xvciwgcmltICogMC40NSk7XHJcblxyXG4gIG91dENvbG9yID0gdmVjNChjb2wsIDEuMCk7XHJcbn1cclxuYDtcclxuIl19

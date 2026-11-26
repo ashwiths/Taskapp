@@ -1,0 +1,29 @@
+
+<!DOCTYPE html>
+<html>
+<body>
+<iframe id="app" src="http://localhost:5173" width="1200" height="800"></iframe>
+<script>
+window.onload = () => {
+    setTimeout(() => {
+        try {
+            const frame = document.getElementById('app');
+            const doc = frame.contentDocument || frame.contentWindow.document;
+            console.log("App title in iframe:", doc.title);
+            const btn = Array.from(doc.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('Create New Web App'));
+            console.log("Found create btn?", !!btn);
+            if (btn) {
+                btn.click();
+                setTimeout(() => {
+                    console.log("After click root text:", doc.getElementById('root')?.innerText?.slice(0, 300));
+                    console.log("After click root innerHTML len:", doc.getElementById('root')?.innerHTML?.length);
+                }, 1000);
+            }
+        } catch (e) {
+            console.log("Iframe error:", e.message);
+        }
+    }, 2000);
+};
+</script>
+</body>
+</html>

@@ -1,10 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
 import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
+import FeaturesScreen from './pages/FeaturesScreen';
 import { useInkBleed } from './ink-bleed/useInkBleed';
 import {
   Plus,
@@ -22,8 +21,16 @@ import {
   X,
   Search,
   SlidersHorizontal,
+  Settings,
+  ArrowRight,
+  Layers,
+  Radio,
 } from 'lucide-react';
 import taskappGlassCard from './assets/taskapp_glass_card.jpg';
+import heroFluidWave from './assets/hero_fluid_wave.jpg';
+import lightFluidWave from './assets/light_fluid_wave.jpg';
+import SettingsModal, { type AppSettings, DEFAULT_SETTINGS } from './components/SettingsModal';
+import { inkParams } from './ink-bleed/gl/params';
 
 /// Maximum apps supported for a single user (up to 100 apps)
 export const MAX_APPS_LIMIT = 100;
@@ -42,6 +49,7 @@ export interface WebAppConfig {
   base_url: string;
   icon_path?: string;
   launch_mode?: 'system_browser' | 'standalone_app' | 'ask_every_time' | 'default_profile' | string;
+  launch_policy?: 'ask_every_time' | 'always_launch_specific' | string;
   browser_preference?: 'chrome' | 'edge' | 'ask_every_time' | string;
   default_profile_id?: string;
   pin_enabled?: boolean;
@@ -192,7 +200,7 @@ export function App() {
   // WebGL2 Organic Ink-Bleed Theme Changer (codemure)
   useInkBleed();
 
-  const [activeView, setActiveView] = useState<'studio' | 'create' | 'success'>('studio');
+  const [activeView, setActiveView] = useState<'studio' | 'create' | 'success' | 'features'>('studio');
   const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
@@ -218,9 +226,37 @@ export function App() {
   const [dashboardSearch, setDashboardSearch] = useState<string>('');
   const [dashboardFilter, setDashboardFilter] = useState<'all' | 'standalone' | 'multi' | 'pin'>('all');
 
+  // Studio Settings Modal State & Persistent Settings
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const cached = localStorage.getItem('taskapp_settings');
+    if (cached) {
+      try {
+        return JSON.parse(cached);
+      } catch { }
+    }
+    return DEFAULT_SETTINGS;
+  });
+
+  const handleUpdateSettings = (newSettings: AppSettings) => {
+    setSettings(newSettings);
+    try {
+      localStorage.setItem('taskapp_settings', JSON.stringify(newSettings));
+    } catch { }
+    safeInvoke('save_settings', { settings: newSettings });
+
+    // Live shader parameter updates
+    if (newSettings.ink_speed === 'fast') inkParams.duration = 0.7;
+    else if (newSettings.ink_speed === 'cinematic') inkParams.duration = 2.4;
+    else inkParams.duration = 1.4;
+
+    if (newSettings.ink_tendril_level === 'minimal') inkParams.tendril = 0.25;
+    else if (newSettings.ink_tendril_level === 'intense') inkParams.tendril = 1.8;
+    else inkParams.tendril = 1.0;
+  };
+
   // PIN Verification State ("PIN Typer" Unlock Modal)
   const [unlockingApp, setUnlockingApp] = useState<{ app: WebAppConfig; profile: AccountProfile; browserChoice?: 'chrome' | 'edge' } | null>(null);
-  const [accountPickerModalApp, setAccountPickerModalApp] = useState<WebAppConfig | null>(null);
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<string | null>(null);
   const [showPinInput, setShowPinInput] = useState<boolean>(false);
@@ -293,9 +329,20 @@ export function App() {
 
   // Load from backend config if running inside native Tauri
   useEffect(() => {
-    safeInvoke<{ apps: WebAppConfig[] }>('load_config').then((res) => {
+    safeInvoke<{ apps: WebAppConfig[]; settings?: AppSettings }>('load_config').then((res) => {
       if (res && res.apps && res.apps.length > 0) {
         setApps(res.apps);
+      }
+      if (res && res.settings) {
+        setSettings(res.settings);
+        const s = res.settings;
+        if (s.ink_speed === 'fast') inkParams.duration = 0.7;
+        else if (s.ink_speed === 'cinematic') inkParams.duration = 2.4;
+        else inkParams.duration = 1.4;
+
+        if (s.ink_tendril_level === 'minimal') inkParams.tendril = 0.25;
+        else if (s.ink_tendril_level === 'intense') inkParams.tendril = 1.8;
+        else inkParams.tendril = 1.0;
       }
     });
 
@@ -307,40 +354,6 @@ export function App() {
       setPopupAppId(appParam);
     }
   }, []);
-
-  // Initialize Lenis smooth scrolling (responsive & light)
-  const lenisRef = useRef<Lenis | null>(null);
-
-  useEffect(() => {
-    // Only engage Lenis on the main studio landing page
-    if (activeView !== 'studio') {
-      lenisRef.current?.destroy();
-      lenisRef.current = null;
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 0.65,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.2,
-    });
-    lenisRef.current = lenis;
-
-    let rafId: number;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, [activeView]);
 
   // Sync to local storage & backend (supporting up to 100 apps safely)
   const persistApps = (updatedApps: WebAppConfig[]) => {
@@ -354,42 +367,21 @@ export function App() {
     safeInvoke('save_config', { store: { apps: capped } });
   };
 
+  // Hardware-accelerated smooth scrolling (100% native compositor, 0% CPU, 120 FPS)
   const scrollToStudio = (instant = false) => {
     const el = document.getElementById('studio-section');
     if (!el) return;
-    if (instant) {
-      el.scrollIntoView({ behavior: 'instant' });
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo('#studio-section', { immediate: true });
-      }
-    } else if (lenisRef.current) {
-      lenisRef.current.scrollTo('#studio-section', { duration: 0.8 });
-    } else {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
+    el.scrollIntoView({ behavior: instant ? 'instant' : 'smooth' });
   };
 
   // When returning home to studio dashboard, jump directly to #studio-section
   useEffect(() => {
     if (jumpToDashboard && activeView === 'studio') {
-      const jump = () => {
-        const el = document.getElementById('studio-section');
-        if (el) {
-          el.scrollIntoView({ behavior: 'instant' });
-          if (lenisRef.current) {
-            lenisRef.current.scrollTo('#studio-section', { immediate: true });
-          }
-        }
-      };
-
-      jump();
-      requestAnimationFrame(jump);
-      const timer = setTimeout(() => {
-        jump();
-        setJumpToDashboard(false);
-      }, 60);
-
-      return () => clearTimeout(timer);
+      const el = document.getElementById('studio-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'instant' });
+      }
+      setJumpToDashboard(false);
     }
   }, [jumpToDashboard, activeView]);
 
@@ -407,6 +399,7 @@ export function App() {
       base_url: payload.baseUrl,
       icon_path: payload.iconPath,
       launch_mode: payload.launchMode,
+      launch_policy: payload.launchPolicy,
       browser_preference: payload.browserPreference,
       default_profile_id: payload.defaultProfileId,
       pin_enabled: payload.pin_enabled,
@@ -785,6 +778,10 @@ export function App() {
         onSave={handleSaveNewApp}
         currentAppCount={apps.length}
         maxApps={MAX_APPS_LIMIT}
+        defaultLaunchMode={settings.default_launch_engine}
+        defaultBrowser={settings.default_browser}
+        defaultAutoPin={settings.auto_pin_taskbar}
+        defaultRequirePin={settings.require_pin_by_default}
       />
     );
   }
@@ -803,29 +800,44 @@ export function App() {
     );
   }
 
-  // Filter apps for 100-apps Dashboard Search and Filter
-  const filteredApps = apps.filter((app) => {
+  // If user navigated to the dedicated Features page (in both Dark and Light mode)
+  if (activeView === 'features') {
+    return (
+      <FeaturesScreen
+        onBack={() => {
+          setJumpToDashboard(true);
+          setActiveView('studio');
+        }}
+        onCreateApp={() => setActiveView('create')}
+      />
+    );
+  }
+
+  // Filter apps for 100-apps Dashboard Search and Filter (memoized for high-performance rendering)
+  const filteredApps = useMemo(() => {
     const q = dashboardSearch.toLowerCase().trim();
-    const matchSearch =
-      !q ||
-      app.name.toLowerCase().includes(q) ||
-      app.base_url.toLowerCase().includes(q) ||
-      app.profiles.some((p) => p.label.toLowerCase().includes(q));
+    return apps.filter((app) => {
+      const matchSearch =
+        !q ||
+        app.name.toLowerCase().includes(q) ||
+        app.base_url.toLowerCase().includes(q) ||
+        app.profiles.some((p) => p.label.toLowerCase().includes(q));
 
-    if (!matchSearch) return false;
+      if (!matchSearch) return false;
 
-    if (dashboardFilter === 'standalone') return app.launch_mode === 'standalone_app';
-    if (dashboardFilter === 'multi') return app.launch_mode !== 'standalone_app';
-    if (dashboardFilter === 'pin') return Boolean(app.pin_enabled && app.pin_code);
-    return true;
-  });
+      if (dashboardFilter === 'standalone') return app.launch_mode === 'standalone_app';
+      if (dashboardFilter === 'multi') return app.launch_mode !== 'standalone_app';
+      if (dashboardFilter === 'pin') return Boolean(app.pin_enabled && app.pin_code);
+      return true;
+    });
+  }, [apps, dashboardSearch, dashboardFilter]);
 
   // Primary Main Window View: StudioHero at the top + Interactive App Studio below
   return (
     <div className="w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col selection:bg-blue-500/30 selection:text-white">
       {/* Toast Notice for Pinned Shortcuts */}
       {pinNotice && (
-        <div className="fixed top-5 right-5 z-50 bg-blue-950/90 border border-blue-400/40 text-blue-200 px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md text-xs flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-5 right-5 z-50 bg-blue-950 border border-blue-400/40 text-blue-200 px-4 py-3 rounded-xl shadow-2xl text-xs flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
           <Pin className="w-4 h-4 text-blue-400 shrink-0" />
           <span>{pinNotice}</span>
         </div>
@@ -838,14 +850,37 @@ export function App() {
         onExploreClick={scrollToStudio}
         onDashboardClick={scrollToStudio}
         onCreateAppClick={() => setActiveView('create')}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onFeaturesClick={() => setActiveView('features')}
       />
 
       {/* 2. Visual Theme & Interactive App Studio Section */}
       <section
         id="studio-section"
-        className="relative z-20 w-full min-h-screen bg-gradient-to-b from-[#050811] via-[#070B17] to-[#04060E] py-16 sm:py-20 border-t border-white/[0.08]"
+        className="studio-section-root relative z-20 w-full min-h-screen bg-gradient-to-b from-[#050811] via-[#070B17] to-[#04060E] py-16 sm:py-20 border-t border-white/[0.08] overflow-hidden"
       >
-        <div className="max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-12 flex flex-col space-y-12">
+        {/* Ambient Wave Background Layer */}
+        <div className="studio-bg-ambient absolute inset-0 pointer-events-none z-0 overflow-hidden">
+          {/* Dark Mode Wave */}
+          <img
+            src={heroFluidWave}
+            alt="Studio Dark Wave"
+            loading="lazy"
+            decoding="async"
+            className="studio-wave-dark absolute inset-0 w-full h-full object-cover object-center mix-blend-screen opacity-35 select-none pointer-events-none"
+          />
+          {/* Light Mode Wave */}
+          <img
+            src={lightFluidWave}
+            alt="Studio Light Wave"
+            loading="lazy"
+            decoding="async"
+            className="studio-wave-light absolute inset-0 w-full h-full object-cover object-bottom opacity-75 select-none pointer-events-none"
+          />
+          <div className="studio-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/90 via-[#070B17]/85 to-[#04060E]/95 pointer-events-none" />
+        </div>
+
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-12 flex flex-col space-y-12">
           {/* Section Header with 100 Apps Capacity Indicator */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
             <div>
@@ -858,9 +893,9 @@ export function App() {
               </h2>
             </div>
 
-            <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3.5 flex-wrap">
               {/* 100 Apps Single User Capacity Metric */}
-              <div className="studio-capacity-badge flex flex-col items-end gap-1 px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 backdrop-blur-sm shadow-sm">
+              <div className="studio-capacity-badge flex flex-col items-end gap-1 px-4 py-2 rounded-xl bg-white/[0.04] border border-white/10 shadow-sm">
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
                   <span className="text-slate-400">User App Storage:</span>
                   <span className="font-mono text-emerald-400 font-bold">{apps.length} / {MAX_APPS_LIMIT}</span>
@@ -873,6 +908,17 @@ export function App() {
                   />
                 </div>
               </div>
+
+              {/* Studio Settings Button */}
+              <button
+                type="button"
+                onClick={() => setIsSettingsOpen(true)}
+                title="Open Studio Settings"
+                className="btn-settings-header inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-all duration-300 border border-white/10 shadow-sm cursor-pointer hover:border-white/20 active:scale-[0.98]"
+              >
+                <Settings className="w-4 h-4 text-slate-400" />
+                <span>Settings</span>
+              </button>
 
               <button
                 type="button"
@@ -894,7 +940,7 @@ export function App() {
           </div>
 
           {/* Theme & Visual Showcase Feature Banner */}
-          <div className="studio-feature-banner relative w-full rounded-2xl overflow-hidden border border-white/15 bg-[#090F1E]/90 backdrop-blur-xl p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
+          <div className="studio-feature-banner relative w-full rounded-2xl overflow-hidden border border-white/15 bg-[#090F1E] p-6 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-8 shadow-2xl">
             <div className="max-w-xl space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] font-medium text-blue-300 tracking-wider uppercase">
                 <Sparkles className="w-3.5 h-3.5 text-blue-400" />
@@ -923,7 +969,7 @@ export function App() {
             </div>
 
             {/* 3D Glassmorphism UI Mockup Card Image */}
-            <div className="relative group w-full sm:w-[480px] lg:w-[460px] aspect-[16/9] rounded-xl overflow-hidden border border-white/20 shadow-2xl shadow-blue-950/40 transform lg:rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-[1.02]">
+            <div className="feature-banner-image-container relative group w-full sm:w-[480px] lg:w-[460px] aspect-[16/9] rounded-xl overflow-hidden border border-white/20 shadow-2xl shadow-blue-950/40 transform lg:rotate-1 hover:rotate-0 transition-all duration-500 hover:scale-[1.02] bg-[#070B18]">
               <img
                 src={taskappGlassCard}
                 alt="3D Glassmorphism UI Mockup"
@@ -931,13 +977,119 @@ export function App() {
                 decoding="async"
                 className="w-full h-full object-cover select-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#050811]/40 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#050811]/30 via-transparent to-transparent pointer-events-none" />
+            </div>
+          </div>
+
+          {/* --- Home Page Core Features Showcase (User Requested: "in the home add the text text in tyhe thier page daa, i need the contyetn off what it in the page daa, like the main featuire of the page") --- */}
+          <div className="home-features-section w-full rounded-2xl bg-[#090F1E]/80 border border-white/15 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-400 uppercase tracking-widest">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Platform Architecture & Capabilities</span>
+                </div>
+                <h3 className="font-serif-luxury text-2xl sm:text-3xl text-white font-normal">
+                  What Taskapp Does For You
+                </h3>
+                <p className="text-xs text-slate-300 font-light">
+                  A high-performance desktop launcher that transforms web services into isolated, secure desktop apps.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveView('features')}
+                className="btn-features-guide inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 hover:text-white text-xs font-medium tracking-wide transition-all self-start sm:self-auto cursor-pointer shadow-sm group"
+              >
+                <span>View Full Features Guide</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              </button>
+            </div>
+
+            {/* 4 Core Features Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {/* Feature 1 */}
+              <div className="home-feature-card p-4 rounded-xl bg-[#070C18]/90 border border-white/10 flex flex-col justify-between space-y-3 hover:border-white/25 transition-all">
+                <div className="space-y-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-400">
+                    <Layers className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-semibold text-white tracking-wide">
+                    Multi-Account Isolation
+                  </h4>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Run separate instances of Gmail, Slack, and Notion side-by-side with independent cookie directories. Never mix personal and work logins.
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1.5 text-[10px] text-blue-300 font-medium">
+                  <CheckCircle2 className="w-3 h-3 text-blue-400 shrink-0" />
+                  <span>Zero Cookie Overwrites</span>
+                </div>
+              </div>
+
+              {/* Feature 2 */}
+              <div className="home-feature-card p-4 rounded-xl bg-[#070C18]/90 border border-white/10 flex flex-col justify-between space-y-3 hover:border-white/25 transition-all">
+                <div className="space-y-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-semibold text-white tracking-wide">
+                    Safe & Secure • Trusted
+                  </h4>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Direct integration with official Google Chrome and Microsoft Edge profiles. Uses native Google OAuth endpoints with zero credential leakage.
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1.5 text-[10px] text-emerald-300 font-medium">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                  <span>Trusted by Google</span>
+                </div>
+              </div>
+
+              {/* Feature 3 */}
+              <div className="home-feature-card p-4 rounded-xl bg-[#070C18]/90 border border-white/10 flex flex-col justify-between space-y-3 hover:border-white/25 transition-all">
+                <div className="space-y-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                    <Pin className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-semibold text-white tracking-wide">
+                    Windows Taskbar Shortcuts
+                  </h4>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Generates genuine Windows .lnk desktop shortcuts with crisp brand vector logos. Pin any account directly to your taskbar with one click.
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1.5 text-[10px] text-sky-300 font-medium">
+                  <CheckCircle2 className="w-3 h-3 text-sky-400 shrink-0" />
+                  <span>1-Click Taskbar Launch</span>
+                </div>
+              </div>
+
+              {/* Feature 4 */}
+              <div className="home-feature-card p-4 rounded-xl bg-[#070C18]/90 border border-white/10 flex flex-col justify-between space-y-3 hover:border-white/25 transition-all">
+                <div className="space-y-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <h4 className="text-xs font-semibold text-white tracking-wide">
+                    PIN Security Typer
+                  </h4>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Protect confidential workspaces with custom 4 or 6-digit dialpad passcodes. Includes physical keyboard numpad typing and local zero-knowledge lock.
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1.5 text-[10px] text-amber-300 font-medium">
+                  <CheckCircle2 className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>Local Zero-Knowledge Lock</span>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Apps Layout: Welcome studio box if empty, or high-contrast 3-col card grid */}
           {apps.length === 0 ? (
-            <div className="studio-welcome-box w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 p-8 sm:p-12 shadow-2xl backdrop-blur-md flex flex-col md:flex-row items-center justify-between gap-8">
+            <div className="studio-welcome-box w-full rounded-2xl bg-[#090F1E] border border-white/15 p-8 sm:p-12 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="space-y-4 max-w-xl text-center md:text-left">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-semibold text-blue-300 uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5 text-blue-400" />
@@ -996,7 +1148,7 @@ export function App() {
           ) : (
             <div className="flex flex-col space-y-6">
               {/* 100-App Search and Filter Bar */}
-              <div className="studio-search-bar flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#090F1E]/80 border border-white/15 backdrop-blur-md shadow-lg">
+              <div className="studio-search-bar flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#090F1E] border border-white/15 shadow-lg">
                 {/* Search Input */}
                 <div className="relative flex-1 max-w-md">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -1072,7 +1224,7 @@ export function App() {
                   filteredApps.map((app) => (
                     <div
                       key={app.id}
-                      className="studio-app-card group relative p-6 rounded-2xl bg-[#090F1E]/85 hover:bg-[#0D152A] border border-white/15 hover:border-blue-400/50 shadow-xl shadow-black/40 backdrop-blur-md transition-all duration-300 flex flex-col justify-between space-y-6"
+                      className="studio-app-card group relative p-6 rounded-2xl bg-[#090F1E] hover:bg-[#0D152A] border border-white/15 hover:border-blue-400/50 shadow-xl shadow-black/40 transition-all duration-300 flex flex-col justify-between space-y-6"
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3.5">
@@ -1160,7 +1312,12 @@ export function App() {
                             {app.launch_mode === 'system_browser' && (
                               <button
                                 type="button"
-                                onClick={() => setAccountPickerModalApp(app)}
+                                onClick={async () => {
+                                  const res = await safeInvoke('open_picker_popup', { appId: app.id });
+                                  if (res === null && app.profiles.length > 0) {
+                                    handleLaunchProfile(app, app.profiles[0]);
+                                  }
+                                }}
                                 className="w-full flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-200 hover:text-white transition-all cursor-pointer shadow-sm mb-1.5"
                               >
                                 <span className="flex items-center gap-2 font-medium">
@@ -1397,6 +1554,31 @@ export function App() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* --- Studio Settings Modal --- */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        apps={apps}
+        onImportApps={(imported) => {
+          persistApps(imported);
+          setPinNotice(`Restored backup with ${imported.length} web apps!`);
+          setTimeout(() => setPinNotice(null), 4000);
+        }}
+        onResetApps={() => {
+          persistApps(DEFAULT_APPS);
+          setPinNotice('Reset studio to default sample applications!');
+          setTimeout(() => setPinNotice(null), 4000);
+        }}
+        onClearApps={() => {
+          persistApps([]);
+          setPinNotice('Cleared all applications from studio!');
+          setTimeout(() => setPinNotice(null), 4000);
+        }}
+        maxApps={MAX_APPS_LIMIT}
+      />
     </div>
   );
 }

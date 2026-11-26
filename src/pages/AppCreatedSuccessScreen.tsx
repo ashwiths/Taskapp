@@ -14,6 +14,7 @@ import {
   ShieldOff
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
+import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS } from '../components/BrandIcons';
 import { type NewAppPayload } from './CreateAppScreen';
 
@@ -49,7 +50,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [secondsRemaining, onCreateAnother]);
+  }, [onCreateAnother]);
 
   // Find matching brand icon from preset library
   const matchedPreset = COMPREHENSIVE_PRESET_APPS.find(
@@ -69,12 +70,21 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
     <div className="app-page-root relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Background Layer */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        {/* Dark Mode Wave */}
         <img
           src={heroFluidWave}
-          alt="3D Fluid Wave"
+          alt="3D Fluid Wave Dark"
           loading="eager"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
+          className="app-wave-dark absolute inset-0 w-full h-full object-cover object-right-bottom mix-blend-screen opacity-50 select-none pointer-events-none transform-gpu"
+        />
+        {/* Light Mode Pearlescent Wave */}
+        <img
+          src={lightFluidWave}
+          alt="3D Fluid Wave Light"
+          loading="eager"
+          decoding="async"
+          className="app-wave-light absolute inset-0 w-full h-full object-cover object-bottom opacity-85 select-none pointer-events-none transform-gpu"
         />
         <div className="page-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
@@ -95,7 +105,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-emerald-400 font-medium bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full backdrop-blur-sm">
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-emerald-400 font-medium bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Setup Complete</span>
         </div>
@@ -110,7 +120,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           transition={{ type: 'spring', stiffness: 260, damping: 20 }}
           className="relative"
         >
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-500/20 via-blue-500/20 to-sky-400/20 border border-emerald-400/30 flex items-center justify-center shadow-2xl shadow-emerald-500/20 backdrop-blur-xl">
+          <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-500/20 via-blue-500/20 to-sky-400/20 border border-emerald-400/30 flex items-center justify-center shadow-2xl shadow-emerald-500/20">
             <CheckCircle2 className="w-10 h-10 text-emerald-400 stroke-[2.2]" />
           </div>
           {/* Ambient Glow */}
@@ -135,7 +145,7 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.15 }}
-          className="success-overview-card w-full rounded-2xl bg-[#090F1E]/85 border border-white/15 backdrop-blur-md p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
+          className="success-overview-card w-full rounded-2xl bg-[#090F1E] border border-white/15 p-6 sm:p-8 shadow-2xl space-y-6 text-left relative overflow-hidden"
         >
           {/* Top highlight beam */}
           <div
@@ -202,8 +212,10 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
               </span>
               <p className="text-xs font-semibold text-slate-100 truncate">
                 {app.launchMode === 'system_browser'
-                  ? 'Chrome / Microsoft Edge'
-                  : 'Taskapp Standalone Shell'}
+                  ? (app.launchPolicy === 'always_launch_specific'
+                    ? 'Chrome / Edge (Always Direct)'
+                    : 'Chrome / Edge (Account Picker Popup)')
+                  : 'Taskapp Standalone Shell (Persistent Login)'}
               </p>
             </div>
 

@@ -245,6 +245,22 @@ function incognitoLauncherPlugin(): Plugin {
   }
 }
 
+// Ensure light wallpaper is copied to assets and public directories
+const sourceWallpaper = 'C:\\Users\\infan\\.gemini\\antigravity\\brain\\dc095534-0547-4c03-9651-721da1cf6665\\light_fluid_wave_1795676283696.jpg'
+const destAssets = './src/assets/light_fluid_wave.jpg'
+const destPublic = './public/light_fluid_wave.jpg'
+
+try {
+  if (fs.existsSync(sourceWallpaper)) {
+    if (!fs.existsSync('./src/assets')) fs.mkdirSync('./src/assets', { recursive: true })
+    if (!fs.existsSync('./public')) fs.mkdirSync('./public', { recursive: true })
+    fs.copyFileSync(sourceWallpaper, destAssets)
+    fs.copyFileSync(sourceWallpaper, destPublic)
+  }
+} catch (e) {
+  console.error('Wallpaper copy error:', e)
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), incognitoLauncherPlugin()],
   clearScreen: false,

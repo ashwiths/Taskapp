@@ -57,7 +57,6 @@ export class InkTransition {
   private replayTimer = 0;
   private last: ClickRecord | null = null;
 
-  private captureGen = 0;
   private capturing = false;
   private captureQueued = false;
   private resizeTimer = 0;
@@ -106,12 +105,8 @@ export class InkTransition {
       if (this.frame) this.draw();
       this.scheduleCapture(RESIZE_DEBOUNCE_MS);
     });
-    // Catches document-height changes that aren't window resizes (late fonts, images).
-    new ResizeObserver(() => this.scheduleCapture(RESIZE_DEBOUNCE_MS)).observe(document.body);
     // Snapshots are skipped under reduced motion; take them if the preference is lifted.
     reducedMotion.addEventListener('change', () => this.scheduleCapture(0));
-
-    void document.fonts.ready.then(() => this.scheduleCapture(0));
   }
 
   get isWebGL(): boolean {
@@ -323,10 +318,7 @@ export class InkTransition {
     const renderer = this.renderer;
     if (!renderer || renderer.isLost || reducedMotion.matches) return;
 
-    // Capturing blocks the main thread; never do it mid-animation (or mid CSS fade, which
-    // would bake half-transitioned colours into the snapshot).
     if (this.capturing || this.frame || document.documentElement.classList.contains('theme-fade')) {
-      this.captureQueued = true;
       return;
     }
 
@@ -334,33 +326,19 @@ export class InkTransition {
     const key = layoutKey(scale);
     const current = getTheme();
     const themes: Theme[] = [current, otherTheme(current)].filter((t) => !renderer.hasValid(t, key));
-    this.captureQueued = false;
     if (themes.length === 0) return;
 
-    const gen = ++this.captureGen;
     this.capturing = true;
     try {
       for (const theme of themes) {
         const snap = await capturePage(theme, scale, renderer.maxTextureSize);
-        if (gen !== this.captureGen) return;
-        if (snap.key !== layoutKey(renderScale())) {
-          // Layout changed while capturing; this snapshot is already stale.
-          this.captureQueued = true;
-          break;
-        }
         renderer.upload(snap);
-        if (import.meta.env.DEV) {
-          console.debug(
-            `[ink] captured ${theme} ${snap.canvas.width}×${snap.canvas.height} in ${snap.ms.toFixed(0)}ms`,
-          );
-        }
       }
     } catch (err) {
       console.error('[ink] capture failed', err);
     } finally {
       this.capturing = false;
     }
-    if (this.captureQueued) this.scheduleCapture(RESIZE_DEBOUNCE_MS);
   }
 }
 
