@@ -527,6 +527,18 @@ html[data-theme="light"] .studio-app-card button.bg-white\/\[0\.04\]:hover {
   color: #0F172A !important;
 }
 
+html[data-theme="light"] .studio-app-card .h-8 {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+html[data-theme="light"] .studio-app-card button.h-8:hover {
+  background-color: #EFF6FF !important;
+  border-color: #3B82F6 !important;
+  color: #1D4ED8 !important;
+}
+
 /* Add New Web App Card (Grid mode) */
 html[data-theme="light"] .studio-add-card,
 html[data-theme="light"] .grid .bg-\[\#090F1E\]\/80 {
@@ -2024,3 +2036,161 @@ html[data-theme="light"] .philosophy-footer button:hover {
   background-color: #F8FAFC !important;
   border-color: #94A3B8 !important;
 }
+
+/* --------------------------------------------------------------------------
+   16. Universal 3-Second Icon Scanner & Discovered Results (CreateAppScreen)
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .icon-search-scanner {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+  border: 2px solid #3B82F6 !important;
+  box-shadow: 0 10px 30px -4px rgba(37, 99, 235, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .icon-search-scanner h4 {
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .icon-search-scanner p {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .scanner-countdown-badge {
+  background-color: #D97706 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.4) !important;
+}
+
+html[data-theme="light"] .discovered-results-box h4 {
+  color: #047857 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .discovered-icon-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .discovered-icon-card:hover {
+  background-color: #F8FAFC !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 8px 20px -2px rgba(37, 99, 235, 0.16) !important;
+  transform: translateY(-2px) !important;
+}
+
+html[data-theme="light"] .discovered-icon-card.border-blue-500,
+html[data-theme="light"] .discovered-icon-card.bg-blue-500\/20 {
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 6px 18px -2px rgba(37, 99, 235, 0.22) !important;
+}
+
+html[data-theme="light"] .discovered-icon-card .source-pill {
+  background-color: #EFF6FF !important;
+  border: 1px solid #BFDBFE !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .discovered-icon-card span.text-slate-100 {
+  color: #0F172A !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .discovered-icon-card span.text-slate-400 {
+  color: #64748B !important;
+}
+
+html[data-theme="light"] .discovered-icon-card .w-12.h-12 {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #E2E8F0 !important;
+}
+
+html[data-theme="light"] .icon-search-initial-card {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .icon-search-initial-card h4 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .icon-search-initial-card p {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .icon-search-initial-card button {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+html[data-theme="light"] .icon-search-initial-card button:hover {
+  background-color: #EFF6FF !important;
+  border-color: #3B82F6 !important;
+  color: #1D4ED8 !important;
+}
+
+html[data-theme="light"] .selected-icon-banner {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+}
+
+html[data-theme="light"] .selected-icon-banner span.text-white {
+  color: #0F172A !important;
+}
+
+/* --- Transparent Side Navigation Bar (Home, My Apps, App Creation, Settings) --- */
+html[data-theme="light"] .transparent-navbar {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 16px 40px -6px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .transparent-navbar .border-white\/10 {
+  border-color: #E2E8F0 !important;
+}
+
+html[data-theme="light"] .transparent-nav-item {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .transparent-nav-item:hover {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .transparent-nav-item.active {
+  background-color: #EFF6FF !important;
+  color: #1D4ED8 !important;
+  border: 1.5px solid #93C5FD !important;
+}
+
+html[data-theme="light"] .transparent-nav-item.active .text-blue-400 {
+  color: #2563EB !important;
+}
+
+html[data-theme="light"] .transparent-nav-item.active .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html[data-theme="light"] .transparent-nav-badge {
+  background-color: #E2E8F0 !important;
+  color: #1E293B !important;
+}
+
+html[data-theme="light"] .transparent-nav-item.active .transparent-nav-badge {
+  background-color: #DBEAFE !important;
+  color: #1D4ED8 !important;
+  border-color: #93C5FD !important;
+}
+
+html[data-theme="light"] .transparent-navbar button:hover {
+  color: #0F172A !important;
+}
+

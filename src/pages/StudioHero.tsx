@@ -4,6 +4,7 @@ import { Settings } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import ThemeToggle from '../components/ThemeToggle';
+import TaskappLogo from '../components/TaskappLogo';
 
 export interface StudioHeroProps {
   onNavigateDashboard?: () => void;
@@ -122,10 +123,11 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
-              className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] hover:opacity-80 transition-opacity cursor-pointer font-normal"
+              className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] hover:opacity-80 transition-opacity cursor-pointer font-normal flex items-center gap-2.5"
               title="Navigate to top of page"
             >
-              Taskapp
+              <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
+              <span>Taskapp</span>
             </button>
           </div>
 

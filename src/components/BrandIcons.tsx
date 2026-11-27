@@ -1,4 +1,9 @@
 import React from 'react';
+import TaskappLogo from './TaskappLogo';
+
+export const BrandIconTaskapp: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <TaskappLogo className={className} />
+);
 
 // Brand SVG Icon Definitions for 35+ top modern web apps
 export const BrandIconGmail: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
@@ -350,15 +355,104 @@ export const BrandIconSupabase: React.FC<{ className?: string }> = ({ className 
   </svg>
 );
 
-// Comprehensive list of 35+ preset apps with categories & authentic icons
+export const BrandIconTwitter: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#1DA1F2" />
+    <path
+      d="M20 7.2c-.7.3-1.4.5-2.2.6.8-.5 1.4-1.2 1.7-2.1-.7.4-1.5.7-2.4.9-.7-.7-1.7-1.2-2.8-1.2-2.1 0-3.9 1.8-3.9 3.9 0 .3 0 .6.1.9-3.3-.2-6.1-1.7-8-4.1-.3.6-.5 1.3-.5 2 0 1.3.7 2.5 1.8 3.2-.6 0-1.2-.2-1.8-.5v.1c0 1.9 1.3 3.4 3.1 3.8-.3.1-.7.1-1 .1-.2 0-.5 0-.7-.1.5 1.6 2 2.7 3.7 2.7-1.4 1.1-3.1 1.7-5 1.7-.3 0-.7 0-1-.1 1.8 1.1 3.9 1.8 6.1 1.8 7.3 0 11.3-6.1 11.3-11.3v-.5c.8-.6 1.4-1.3 1.9-2.1z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
+export const BrandIconFacebook: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#1877F2" />
+    <path
+      d="M16.5 12.5H14V20H10.5V12.5H9V9.8H10.5V8.2C10.5 6.3 11.6 4.5 14.5 4.5H16.8V7.2H15.1C14.2 7.2 14 7.6 14 8.3V9.8H16.7L16.5 12.5Z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
+export const BrandIconTikTok: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#010101" />
+    <path
+      d="M16.8 8.1c-.8-.5-1.4-1.3-1.6-2.2-.1-.4-.1-.7-.1-1.1h-2.9v11.4c0 1.2-1 2.2-2.2 2.2s-2.2-1-2.2-2.2c0-1.2 1-2.2 2.2-2.2.3 0 .5 0 .8.1V11c-.3 0-.5-.1-.8-.1-2.8 0-5.1 2.3-5.1 5.1s2.3 5.1 5.1 5.1 5.1-2.3 5.1-5.1V9.9c1.1.8 2.5 1.3 3.9 1.3V8.3c-.8 0-1.6-.1-2.2-.2z"
+      fill="#00F2FE"
+    />
+    <path
+      d="M16.2 7.7c-.8-.5-1.4-1.3-1.6-2.2-.1-.4-.1-.7-.1-1.1h-2.3v11.4c0 1.2-1 2.2-2.2 2.2s-2.2-1-2.2-2.2c0-1.2 1-2.2 2.2-2.2.3 0 .5 0 .8.1V11.5c-.3 0-.5-.1-.8-.1-2.8 0-5.1 2.3-5.1 5.1s2.3 5.1 5.1 5.1 5.1-2.3 5.1-5.1V9.9c1.1.8 2.5 1.3 3.9 1.3V8.3c-.7.1-1.4-.2-2-.6z"
+      fill="#FE2C55"
+    />
+  </svg>
+);
+
+export const BrandIconUber: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#000000" />
+    <circle cx="12" cy="12" r="7.5" stroke="#FFFFFF" strokeWidth="2.5" />
+    <path d="M12 4.5V12H19.5" stroke="#FFFFFF" strokeWidth="2.5" />
+  </svg>
+);
+
+export const BrandIconAirbnb: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#FF5A5F" />
+    <path
+      d="M12 3.5c-2.4 0-4.3 4.1-4.3 7.8 0 2.8 1.4 5.3 3.4 6.8.5.4 1.3.4 1.8 0 2-1.5 3.4-4 3.4-6.8 0-3.7-1.9-7.8-4.3-7.8zm0 10.2c-1.3 0-2.4-1.1-2.4-2.4s1.1-2.4 2.4-2.4 2.4 1.1 2.4 2.4-1.1 2.4-2.4 2.4z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
+export const BrandIconAmazon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#131921" />
+    <path d="M6 14.5c3.5 2.5 8.5 2.5 12 0" stroke="#FF9900" strokeWidth="2" strokeLinecap="round" />
+    <path d="M16.5 13.5l2 1.5-2.2 1" fill="#FF9900" />
+    <path d="M9.5 8c0 2 1.5 3.5 3.5 3.5s2.5-.8 2.5-2.2V7.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const BrandIconApple: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#000000" />
+    <path
+      d="M15.5 12.8c0-2 1.6-3 1.7-3.1-1.1-.4-2.4-1.2-2.4-.7 0-1.4.4-1.8.4-.4 0-1-.4-1.6-.4-1.4 0-2.8 1.1-2.8 3.3 0 2.1 1.9 6 3.7 6 .6 0 .9-.4 1.6-.4.7 0 .9.4 1.6.4 1.7 0 2.6-2.5 2.6-2.5-.1 0-1.9-.8-1.9-2.9zm-1.8-6.1c.5-.7.9-1.6.8-2.5-.8 0-1.7.5-2.2 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.7-.4 2.2-1.1z"
+      fill="#FFFFFF"
+    />
+  </svg>
+);
+
+export const BrandIconGemini: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="24" height="24" rx="6" fill="#131314" />
+    <path
+      d="M12 2C12 7.5 7.5 12 2 12C7.5 12 12 16.5 12 22C12 16.5 16.5 12 22 12C16.5 12 12 7.5 12 2Z"
+      fill="url(#gemini_grad)"
+    />
+    <defs>
+      <linearGradient id="gemini_grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#1BA1E3" />
+        <stop offset="0.5" stopColor="#5B76F6" />
+        <stop offset="1" stopColor="#E26CA5" />
+      </linearGradient>
+    </defs>
+  </svg>
+);
+
+// Comprehensive list of preset apps with categories & authentic icons
 export interface PresetAppItem {
   id: string;
   name: string;
   url: string;
   category: 'Communication' | 'Productivity' | 'AI & Dev' | 'Social & Media' | 'Design & Tools';
   color: string;
-  iconComponent: React.FC<{ className?: string }>;
-  defaultProfiles: { label: string; color: string }[];
+  iconComponent?: React.FC<{ className?: string }>;
+  iconUrl?: string;
+  defaultProfiles?: { label: string; color: string }[];
 }
 
 export const COMPREHENSIVE_PRESET_APPS: PresetAppItem[] = [
@@ -449,6 +543,18 @@ export const COMPREHENSIVE_PRESET_APPS: PresetAppItem[] = [
   },
 
   // --- Productivity ---
+  {
+    id: 'taskapp',
+    name: 'Taskapp',
+    url: 'https://taskapp.local',
+    category: 'Productivity',
+    color: '#3B82F6',
+    iconComponent: BrandIconTaskapp,
+    defaultProfiles: [
+      { label: 'Personal Studio', color: '#3B82F6' },
+      { label: 'Work Workspace', color: '#10B981' },
+    ],
+  },
   {
     id: 'gcal',
     name: 'Google Calendar',
@@ -619,8 +725,32 @@ export const COMPREHENSIVE_PRESET_APPS: PresetAppItem[] = [
       { label: 'Staging / Local Emulators', color: '#F59E0B' },
     ],
   },
+  {
+    id: 'gemini',
+    name: 'Google Gemini',
+    url: 'https://gemini.google.com',
+    category: 'AI & Dev',
+    color: '#4E80EE',
+    iconComponent: BrandIconGemini,
+    defaultProfiles: [
+      { label: 'user.personal@gmail.com', color: '#4E80EE' },
+      { label: 'work.corp@google.com', color: '#10B981' },
+    ],
+  },
 
   // --- Social & Media ---
+  {
+    id: 'twitter_classic',
+    name: 'Twitter (Classic)',
+    url: 'https://twitter.com',
+    category: 'Social & Media',
+    color: '#1DA1F2',
+    iconComponent: BrandIconTwitter,
+    defaultProfiles: [
+      { label: '@personal_handle', color: '#1DA1F2' },
+      { label: '@creator_account', color: '#06B6D4' },
+    ],
+  },
   {
     id: 'x_twitter',
     name: 'X (Twitter)',
@@ -631,6 +761,30 @@ export const COMPREHENSIVE_PRESET_APPS: PresetAppItem[] = [
     defaultProfiles: [
       { label: 'Personal Tech Handle', color: '#3B82F6' },
       { label: 'Company Brand Announcement', color: '#06B6D4' },
+    ],
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    url: 'https://facebook.com',
+    category: 'Social & Media',
+    color: '#1877F2',
+    iconComponent: BrandIconFacebook,
+    defaultProfiles: [
+      { label: 'Personal Friends & Family', color: '#1877F2' },
+      { label: 'Business Ads & Page Admin', color: '#3B82F6' },
+    ],
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    url: 'https://www.tiktok.com',
+    category: 'Social & Media',
+    color: '#00F2FE',
+    iconComponent: BrandIconTikTok,
+    defaultProfiles: [
+      { label: 'Personal FYP Viewer', color: '#00F2FE' },
+      { label: 'Creator Studio Channel', color: '#FE2C55' },
     ],
   },
   {
@@ -789,6 +943,54 @@ export const COMPREHENSIVE_PRESET_APPS: PresetAppItem[] = [
     defaultProfiles: [
       { label: 'Live Production Payments', color: '#8B5CF6' },
       { label: 'Test Mode Sandbox', color: '#F59E0B' },
+    ],
+  },
+  {
+    id: 'uber',
+    name: 'Uber',
+    url: 'https://m.uber.com',
+    category: 'Design & Tools',
+    color: '#000000',
+    iconComponent: BrandIconUber,
+    defaultProfiles: [
+      { label: 'Personal Rides & Eats', color: '#3B82F6' },
+      { label: 'Uber for Business Corporate', color: '#10B981' },
+    ],
+  },
+  {
+    id: 'airbnb',
+    name: 'Airbnb',
+    url: 'https://www.airbnb.com',
+    category: 'Design & Tools',
+    color: '#FF5A5F',
+    iconComponent: BrandIconAirbnb,
+    defaultProfiles: [
+      { label: 'Guest Vacation Booking', color: '#FF5A5F' },
+      { label: 'Host Dashboard & Listings', color: '#F59E0B' },
+    ],
+  },
+  {
+    id: 'amazon',
+    name: 'Amazon',
+    url: 'https://www.amazon.com',
+    category: 'Design & Tools',
+    color: '#FF9900',
+    iconComponent: BrandIconAmazon,
+    defaultProfiles: [
+      { label: 'Personal Prime Orders', color: '#FF9900' },
+      { label: 'Seller Central Dashboard', color: '#3B82F6' },
+    ],
+  },
+  {
+    id: 'apple',
+    name: 'Apple iCloud',
+    url: 'https://www.icloud.com',
+    category: 'Design & Tools',
+    color: '#A2AAAD',
+    iconComponent: BrandIconApple,
+    defaultProfiles: [
+      { label: 'personal.appleid@icloud.com', color: '#A2AAAD' },
+      { label: 'developer@apple.corp', color: '#3B82F6' },
     ],
   },
 ];

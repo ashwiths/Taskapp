@@ -23,6 +23,7 @@ import {
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import ThemeToggle from '../components/ThemeToggle';
+import TaskappLogo from '../components/TaskappLogo';
 import { ChromeIcon, EdgeIcon } from '../components/BrowserIcons';
 
 interface FeaturesScreenProps {
@@ -69,10 +70,11 @@ export const FeaturesScreen: React.FC<FeaturesScreenProps> = ({ onBack, onCreate
           <button
             type="button"
             onClick={onBack}
-            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer"
+            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer flex items-center gap-2.5"
             title="Navigate to Home Studio"
           >
-            Taskapp
+            <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
+            <span>Taskapp</span>
           </button>
         </div>
 

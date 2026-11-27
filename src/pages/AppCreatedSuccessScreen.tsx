@@ -16,6 +16,7 @@ import {
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS } from '../components/BrandIcons';
+import TaskappLogo from '../components/TaskappLogo';
 import { type NewAppPayload } from './CreateAppScreen';
 
 interface AppCreatedSuccessScreenProps {
@@ -100,9 +101,10 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
         </button>
 
         <div className="absolute left-1/2 -translate-x-1/2">
-          <h1 className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] font-normal cursor-default">
-            Taskapp
-          </h1>
+          <div className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] font-normal cursor-default flex items-center gap-2.5">
+            <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
+            <span>Taskapp</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-emerald-400 font-medium bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">

@@ -26,12 +26,20 @@ import {
   Delete,
   Monitor,
   CheckCircle2,
-  Sparkle
+  Sparkle,
+  Compass,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
 import { COMPREHENSIVE_PRESET_APPS, type PresetAppItem } from '../components/BrandIcons';
 import ThemeToggle from '../components/ThemeToggle';
+import TaskappLogo from '../components/TaskappLogo';
+import {
+  perform3SecondIconSearch,
+  type DiscoveredIconResult,
+} from '../utils/iconSearchService';
 
 export type { PresetAppItem };
 
@@ -113,10 +121,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   // 4-Step Creation Studio State (1: Identity & Icons, 2: Engine & Accounts, 3: Security & PIN, 4: Full Preview & Review)
   const [currentStep, setCurrentStep] = useState<number>(1);
 
-  // App Core Identity
-  const [appName, setAppName] = useState('Gmail');
-  const [appUrl, setAppUrl] = useState('https://mail.google.com');
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('gmail');
+  // App Core Identity (Initially clean until user searches an app)
+  const [appName, setAppName] = useState('');
+  const [appUrl, setAppUrl] = useState('');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('');
 
   // Incognito URL Test State
   const [testNotice, setTestNotice] = useState<string | null>(null);
@@ -125,6 +133,16 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   // Brand Icon Search & Category Filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+
+  // 3-Second Universal Icon Search State
+  const [isSearchingOnline, setIsSearchingOnline] = useState<boolean>(false);
+  const [searchProgress, setSearchProgress] = useState<number>(0);
+  const [searchCountdown, setSearchCountdown] = useState<number>(3);
+  const [searchStageText, setSearchStageText] = useState<string>('');
+  const [discoveredResults, setDiscoveredResults] = useState<DiscoveredIconResult[]>([]);
+  const [hasSearched, setHasSearched] = useState<boolean>(false);
+  const [activeSearchTerm, setActiveSearchTerm] = useState<string>('');
+  const searchTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Custom Icon Upload State
   const [customIconPreview, setCustomIconPreview] = useState<string | null>(null);
@@ -214,6 +232,13 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [pinType, pinLength]);
 
+  // Clean up timer on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
+
   // Filtered preset apps calculation
   const filteredPresets = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -230,10 +255,133 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     });
   }, [searchQuery, selectedCategory]);
 
-  // Active preset item for live preview
+  // Active preset item for live preview (checks built-in presets and discovered online icons)
   const activePreset = useMemo(() => {
-    return COMPREHENSIVE_PRESET_APPS.find((p) => p.id === selectedPresetId);
-  }, [selectedPresetId]);
+    const fromPresets = COMPREHENSIVE_PRESET_APPS.find((p) => p.id === selectedPresetId);
+    if (fromPresets) return fromPresets;
+    return discoveredResults.find((p) => p.id === selectedPresetId);
+  }, [selectedPresetId, discoveredResults]);
+
+  // Execute 3-Second Universal Icon Search across Global Brand Registries & Favicon Resolvers
+  const start3SecondSearch = async (query: string) => {
+    const cleanQ = query.trim();
+    if (!cleanQ) {
+      setIsSearchingOnline(false);
+      setHasSearched(false);
+      setDiscoveredResults([]);
+      return;
+    }
+
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+
+    setIsSearchingOnline(true);
+    setHasSearched(true);
+    setActiveSearchTerm(cleanQ);
+    setSearchProgress(5);
+    setSearchCountdown(3);
+    setSearchStageText(`Scanning global brand registry for "${cleanQ}"...`);
+
+    try {
+      const results = await perform3SecondIconSearch(
+        cleanQ,
+        COMPREHENSIVE_PRESET_APPS,
+        (progress, stage) => {
+          setSearchProgress(progress);
+          setSearchStageText(stage);
+          if (progress < 35) {
+            setSearchCountdown(3);
+          } else if (progress < 75) {
+            setSearchCountdown(2);
+          } else {
+            setSearchCountdown(1);
+          }
+        }
+      );
+
+      setDiscoveredResults(results);
+      setSearchProgress(100);
+      setSearchCountdown(0);
+      setIsSearchingOnline(false);
+
+      // If user hadn't customized app name yet or current app is default Gmail, auto-select the best match
+      if (results.length > 0 && (appName === 'Gmail' || appName === 'New Application' || !appName.trim())) {
+        handleSelectDiscoveredIcon(results[0]);
+      }
+    } catch (err) {
+      console.error('Error during icon search:', err);
+      setIsSearchingOnline(false);
+    }
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+
+    if (!value.trim()) {
+      setIsSearchingOnline(false);
+      setHasSearched(false);
+      setDiscoveredResults([]);
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      return;
+    }
+
+    // Auto-trigger search after 500ms debounce
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      start3SecondSearch(value);
+    }, 500);
+  };
+
+  const handleManualSearchSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (searchQuery.trim()) {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+      start3SecondSearch(searchQuery);
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setIsSearchingOnline(false);
+    setHasSearched(false);
+    setDiscoveredResults([]);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+  };
+
+  const handleSkipSearchWait = () => {
+    if (searchQuery.trim()) {
+      start3SecondSearch(searchQuery);
+    }
+  };
+
+  // Handler for selecting one of the discovered online / vector icons
+  const handleSelectDiscoveredIcon = (item: DiscoveredIconResult | PresetAppItem) => {
+    setSelectedPresetId(item.id);
+
+    const cleanName = item.name.replace(/\s*\((Classic|HD Web Icon|Official Vector|Direct Domain)\)\s*/gi, '').trim();
+    setAppName(cleanName || item.name);
+    setAppUrl(item.url);
+
+    if (item.iconUrl) {
+      setCustomIconPreview(item.iconUrl);
+      setIsUsingCustomIcon(true);
+    } else {
+      setIsUsingCustomIcon(false);
+      setCustomIconPreview(null);
+    }
+
+    if (item.defaultProfiles && item.defaultProfiles.length > 0) {
+      const newProfiles = item.defaultProfiles.map((p, idx) => ({
+        id: `prof_${Date.now()}_${idx + 1}`,
+        label: p.label,
+        color: p.color,
+      }));
+      setProfiles(newProfiles);
+      setSelectedDefaultProfId(newProfiles[0].id);
+    }
+  };
 
   // Handler for selecting one of the 35+ brand presets
   const handleSelectPreset = (preset: PresetAppItem) => {
@@ -357,6 +505,44 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   const isStep3Valid = pinType === 'none' || pinCode.length === pinLength;
   const isStep4Valid = isStep1Valid && isStep3Valid;
 
+  // Step Unlocked & Navigation Handler (Gated Progression)
+  const isStepUnlocked = (stepId: number) => {
+    if (stepId === 1) return true;
+    if (stepId === 2) return isStep1Valid;
+    if (stepId === 3) return isStep1Valid && isStep2Valid;
+    if (stepId === 4) return isStep1Valid && isStep2Valid && isStep3Valid;
+    return false;
+  };
+
+  const handleStepClick = (targetStepId: number) => {
+    setFormError(null);
+    if (targetStepId === currentStep) return;
+
+    // Navigating backwards is always permitted
+    if (targetStepId < currentStep) {
+      setCurrentStep(targetStepId);
+      return;
+    }
+
+    // Navigating forward requires previous step validation
+    if (targetStepId >= 2 && !isStep1Valid) {
+      setFormError('Please complete Step 1 first: Application Name and Target Web URL are required to unlock Step 2.');
+      return;
+    }
+
+    if (targetStepId >= 3 && !isStep2Valid) {
+      setFormError('Please configure Step 2 before moving to Step 3.');
+      return;
+    }
+
+    if (targetStepId >= 4 && !isStep3Valid) {
+      setFormError(`Please enter all ${pinLength} digits of your PIN in Step 3 before proceeding to Step 4.`);
+      return;
+    }
+
+    setCurrentStep(targetStepId);
+  };
+
   // Save and submit
   const handleSaveApp = () => {
     setFormError(null);
@@ -407,7 +593,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
       id: appId,
       name: appName.trim(),
       baseUrl: validatedUrl,
-      iconPath: isUsingCustomIcon && customIconPreview ? customIconPreview : undefined,
+      iconPath: (isUsingCustomIcon && customIconPreview) ? customIconPreview : (activePreset?.iconUrl || undefined),
       launchMode,
       launchPolicy: launchMode === 'system_browser' ? launchPolicy : 'always_launch_specific',
       browserPreference: launchMode === 'system_browser' ? browserPreference : undefined,
@@ -495,6 +681,28 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Step 1 Completion / Progression Status Pill */}
+        <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {isStep1Valid ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-medium shadow-xs">
+                <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-400" />
+                <span>Step 1 Completed — Step 2 Unlocked</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">
+                <Lock className="w-3.5 h-3.5 text-amber-400" />
+                <span>Step 2 Locked: Enter Application Name & Target URL</span>
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-400">
+            {isStep1Valid
+              ? 'Great! Select an icon below or click "Continue to Launch Engine".'
+              : 'Both fields above are required before proceeding to Step 2.'}
+          </p>
+        </div>
       </div>
 
       {/* 2. Brand Icons Grid + Upload (Full-Screen Grid) */}
@@ -503,178 +711,311 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
           <div>
             <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Select App Icon or Upload Custom (35+ Brand Icons)</span>
+              <span>Search & Select App Icon (Live 3-Second Discovery)</span>
             </h3>
             <p className="text-xs text-slate-300 mt-1">
-              Choose an authentic brand vector icon or upload your personal desktop icon.
+              Search any app or website to discover authentic brand vectors & 128px HD web favicons.
             </p>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative w-full lg:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 35+ apps (e.g. Figma, Claude)..."
-              className="app-form-input w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Category Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
-          {CATEGORIES.map((cat) => {
-            const count =
-              cat === 'All'
-                ? COMPREHENSIVE_PRESET_APPS.length
-                : COMPREHENSIVE_PRESET_APPS.filter((p) => p.category === cat).length;
-            const isActive = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
-                  ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
-                  : 'bg-[#070C18] text-slate-300 hover:text-white hover:bg-[#0D1528] border border-white/10'
-                  }`}
-              >
-                <span>{cat}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-blue-400/30 text-white font-mono' : 'bg-white/10 text-slate-400'
-                    }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Full-Screen Icons Grid (Up to 7 Columns for Maximum Space) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-3.5 max-h-[440px] overflow-y-auto pr-1 no-scrollbar pt-1">
-          {/* Tile 0: Custom Icon Upload */}
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className={`custom-icon-tile relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
-              ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
-              : 'bg-[#070C18]/90 border-white/20 hover:border-blue-400/60 hover:bg-[#0D1528]'
-              }`}
+          {/* Universal Brand Icon Search Form */}
+          <form
+            onSubmit={handleManualSearchSubmit}
+            className="flex items-center gap-2 w-full lg:w-auto"
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
+            <div className="relative w-full lg:w-80">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleManualSearchSubmit();
+                  }
+                }}
+                placeholder="Search any app (e.g. Twitter, Airbnb, Uber)..."
+                className="app-form-input w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={isSearchingOnline || !searchQuery.trim()}
+              className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-blue-500/20 shrink-0 cursor-pointer active:scale-95"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Search</span>
+            </button>
+          </form>
+        </div>
 
-            {customIconPreview ? (
-              <div className="w-11 h-11 rounded-xl overflow-hidden border border-blue-400/50 shadow-md">
-                <img src={customIconPreview} alt="Custom" className="w-full h-full object-cover" />
-              </div>
-            ) : (
-              <div className="w-11 h-11 rounded-xl bg-white/[0.04] group-hover:bg-blue-500/20 border border-white/10 group-hover:border-blue-400/40 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors">
-                <Upload className="w-5 h-5" />
-              </div>
-            )}
+        {/* Dynamic State 1: 3-Second Scanning Animation Card */}
+        {isSearchingOnline && (
+          <div className="icon-search-scanner p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#0c1328] via-[#090f1e] to-[#060a14] border-2 border-blue-500/50 shadow-2xl relative overflow-hidden flex flex-col items-center text-center space-y-4">
+            <div className="scanner-glow-bar absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-blue-400 to-transparent animate-pulse" />
 
-            <div className="flex flex-col items-center">
-              <span className="text-xs font-medium text-blue-300 truncate max-w-full">
-                {customIconPreview ? 'Custom Icon' : 'Upload Icon'}
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-2 border-blue-400/30 animate-ping opacity-60" />
+              <div className="absolute -inset-2 rounded-full border border-blue-500/20 animate-pulse" />
+              <div className="w-16 h-16 rounded-full bg-blue-600/20 border-2 border-blue-400 flex items-center justify-center shadow-lg shadow-blue-500/30 text-blue-300">
+                <Compass className="w-8 h-8 text-blue-400 animate-spin" style={{ animationDuration: '4s' }} />
+              </div>
+              <span className="scanner-countdown-badge absolute -top-1 -right-1 px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold font-mono text-xs shadow-md ring-2 ring-[#090F1E] animate-bounce">
+                {searchCountdown > 0 ? `${searchCountdown}s` : '100%'}
               </span>
-              <span className="text-[10px] text-slate-500 mt-0.5">PNG, SVG, ICO</span>
             </div>
 
-            {isUsingCustomIcon && (
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-white shadow-md ring-2 ring-[#050811]">
-                <Check className="w-3 h-3 stroke-[3]" />
-              </span>
-            )}
-          </div>
+            <div className="space-y-1.5 max-w-lg">
+              <div className="flex items-center justify-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+                <h4 className="text-sm sm:text-base font-semibold text-white tracking-wide">
+                  Searching & Fetching Authentic Icons for <span className="text-blue-400 underline decoration-blue-500/50 underline-offset-4">"{activeSearchTerm}"</span>
+                </h4>
+              </div>
+              <p className="text-xs text-slate-300 font-mono tracking-tight transition-all duration-300 min-h-[20px]">
+                {searchStageText || 'Connecting to online brand directories and favicon resolvers...'}
+              </p>
+            </div>
 
-          {/* 35+ Authentic Brand SVG Icons */}
-          {filteredPresets.map((preset) => {
-            const isSelected = selectedPresetId === preset.id && !isUsingCustomIcon;
-            const IconComponent = preset.iconComponent;
-
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => handleSelectPreset(preset)}
-                className={`preset-item-card relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden ${isSelected
-                  ? 'border-blue-500 bg-blue-500/15 shadow-lg'
-                  : 'border-white/10 bg-[#070C18]/85 hover:border-white/25'
-                  }`}
-                style={
-                  isSelected
-                    ? {
-                      borderColor: preset.color,
-                      backgroundColor: `${preset.color}15`,
-                      boxShadow: `0 0 20px -2px ${preset.color}55, 0 6px 14px -3px rgba(0,0,0,0.6)`,
-                    }
-                    : undefined
-                }
-              >
-                {/* Background glow sheen */}
+            <div className="w-full max-w-md space-y-1.5">
+              <div className="w-full h-2.5 rounded-full bg-white/10 overflow-hidden p-0.5 border border-white/15">
                 <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
-                  style={{
-                    background: `radial-gradient(circle at 50% 0%, ${preset.color}20 0%, transparent 75%)`,
-                  }}
+                  className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-400 to-emerald-400 transition-all duration-200 ease-out shadow-sm"
+                  style={{ width: `${Math.max(8, searchProgress)}%` }}
                 />
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 font-mono">
+                <span>Query: "{activeSearchTerm}"</span>
+                <span className="text-blue-300 font-semibold">{searchProgress}% complete</span>
+              </div>
+            </div>
 
-                {/* Vector Brand Logo Container */}
-                <div
-                  className={`preset-icon-container w-11 h-11 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-md relative z-10 border bg-[#070C18] ${isSelected ? '' : 'border-white/15'
-                    }`}
-                  style={
-                    isSelected
-                      ? {
-                        borderColor: preset.color,
-                      }
-                      : undefined
-                  }
-                >
-                  <IconComponent className="w-6 h-6" />
-                </div>
-
-                {/* Label & Category */}
-                <div className="flex flex-col items-center relative z-10 w-full mt-1.5">
-                  <span className="text-xs font-medium text-slate-100 group-hover:text-white truncate max-w-full">
-                    {preset.name}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 truncate max-w-full">
-                    {preset.category}
-                  </span>
-                </div>
-
-                {/* Active Selected Checkmark */}
-                {isSelected && (
-                  <span
-                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-md ring-2 ring-[#050811] z-20"
-                    style={{ backgroundColor: preset.color }}
-                  >
-                    <Check className="w-3 h-3 stroke-[3]" />
-                  </span>
-                )}
+            <div className="flex items-center gap-3 pt-1">
+              <span className="text-[11px] text-slate-400 italic">
+                Scanning brand vectors, Google 128px HD icons & official CDN assets...
+              </span>
+              <button
+                type="button"
+                onClick={handleSkipSearchWait}
+                className="text-xs text-blue-400 hover:text-blue-300 underline font-medium cursor-pointer"
+              >
+                Skip wait
               </button>
-            );
-          })}
-        </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic State 2: Discovered Online & Vector Results */}
+        {!isSearchingOnline && hasSearched && searchQuery.trim() && (
+          <div className="discovered-results-box space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <h4 className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-emerald-300">
+                  Discovered Authentic Icons ({discoveredResults.length} Result{discoveredResults.length === 1 ? '' : 's'}) for "{searchQuery}"
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="text-xs text-slate-300 hover:text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear & Show All Categories</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3.5">
+              {discoveredResults.map((item) => {
+                const isSelected = selectedPresetId === item.id;
+                const IconComponent = item.iconComponent;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelectDiscoveredIcon(item)}
+                    className={`discovered-icon-card relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[125px] group overflow-hidden ${
+                      isSelected
+                        ? 'border-blue-500 bg-blue-500/20 shadow-xl ring-2 ring-blue-400'
+                        : 'border-white/15 bg-[#070C18]/90 hover:border-blue-400/50 hover:bg-[#0D1528]'
+                    }`}
+                    style={isSelected ? { borderColor: item.color } : undefined}
+                  >
+                    <span className="source-pill text-[9px] font-mono px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-slate-300 mb-1 max-w-full truncate">
+                      {item.sourceLabel}
+                    </span>
+
+                    <div
+                      className="w-12 h-12 rounded-xl flex items-center justify-center p-2 shadow-md relative z-10 border bg-[#070C18]"
+                      style={{ borderColor: isSelected ? item.color : 'rgba(255,255,255,0.15)' }}
+                    >
+                      {item.iconUrl ? (
+                        <img
+                          src={item.iconUrl}
+                          alt={item.name}
+                          className="w-8 h-8 object-contain"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      ) : IconComponent ? (
+                        <IconComponent className="w-7 h-7" />
+                      ) : (
+                        <Globe className="w-7 h-7 text-blue-400" />
+                      )}
+                    </div>
+
+                    <div className="flex flex-col items-center relative z-10 w-full mt-1.5">
+                      <span className="text-xs font-semibold text-slate-100 group-hover:text-white truncate max-w-full">
+                        {item.name}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 truncate max-w-full">
+                        {item.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                      </span>
+                    </div>
+
+                    {isSelected && (
+                      <span
+                        className="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-md ring-2 ring-[#050811] z-20"
+                        style={{ backgroundColor: item.color || '#3B82F6' }}
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic State 3: Clean Initial State (No icons shown until user searches) */}
+        {!isSearchingOnline && (!hasSearched || !searchQuery.trim()) && (
+          <div className="space-y-4">
+            {/* If an icon was already chosen (e.g. from previous search or file upload), show a compact active icon banner */}
+            {(selectedPresetId || (isUsingCustomIcon && customIconPreview)) && (
+              <div className="selected-icon-banner p-3.5 rounded-xl bg-blue-500/10 border border-blue-400/30 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-[#070C18] border border-white/15 flex items-center justify-center p-1.5 shadow-sm">
+                    {isUsingCustomIcon && customIconPreview ? (
+                      <img src={customIconPreview} alt="App" className="w-7 h-7 object-contain" />
+                    ) : activePreset?.iconUrl ? (
+                      <img src={activePreset.iconUrl} alt="App" className="w-7 h-7 object-contain" />
+                    ) : activePreset?.iconComponent ? (
+                      React.createElement(activePreset.iconComponent, { className: 'w-7 h-7' })
+                    ) : (
+                      <Globe className="w-7 h-7 text-blue-400" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-white">
+                        {activePreset?.name || appName || 'Selected Icon'}
+                      </span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        Selected
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400">
+                      Icon applied to desktop launcher and Windows 11 taskbar preview
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPresetId('');
+                    setCustomIconPreview(null);
+                    setIsUsingCustomIcon(false);
+                  }}
+                  className="text-xs text-slate-400 hover:text-red-300 transition-colors cursor-pointer px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10"
+                >
+                  Clear Icon
+                </button>
+              </div>
+            )}
+
+            {/* Clean, Elegant Search Prompt Box */}
+            <div className="icon-search-initial-card p-8 sm:p-10 rounded-2xl bg-[#070C18]/90 border border-white/10 flex flex-col items-center text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-400/30 flex items-center justify-center text-blue-400 shadow-xl shadow-blue-500/10">
+                <Search className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-1.5 max-w-md">
+                <h4 className="text-sm sm:text-base font-semibold text-white tracking-wide">
+                  Search Any App Icon
+                </h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Type any app name (e.g. <span className="text-blue-400 font-medium">Twitter</span>, <span className="text-blue-400 font-medium">WhatsApp</span>, <span className="text-blue-400 font-medium">Slack</span>, <span className="text-blue-400 font-medium">Claude</span>, <span className="text-blue-400 font-medium">Figma</span>, <span className="text-blue-400 font-medium">Spotify</span>, <span className="text-blue-400 font-medium">Uber</span>) in the search bar above to fetch authentic brand vector icons & 128px HD web favicons.
+                </p>
+              </div>
+
+              {/* Quick Suggestion Pills */}
+              <div className="flex flex-wrap items-center justify-center gap-2 max-w-xl pt-1">
+                <span className="text-[11px] text-slate-400 uppercase tracking-wider font-mono mr-1">
+                  Popular Apps:
+                </span>
+                {[
+                  'Twitter',
+                  'WhatsApp',
+                  'Telegram',
+                  'Slack',
+                  'Discord',
+                  'ChatGPT',
+                  'Claude',
+                  'Figma',
+                  'Notion',
+                  'Spotify',
+                  'YouTube',
+                  'Netflix',
+                  'Uber',
+                  'Airbnb',
+                ].map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(name);
+                      start3SecondSearch(name);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-blue-500/20 border border-white/10 hover:border-blue-400/40 text-xs font-medium text-slate-300 hover:text-white transition-all cursor-pointer active:scale-95 shadow-sm"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+
+              {/* Upload Custom Icon Tile */}
+              <div className="pt-3 w-full max-w-sm border-t border-white/[0.08] flex items-center justify-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 hover:border-blue-400/60 text-xs font-medium text-slate-300 hover:text-white transition-all cursor-pointer"
+                >
+                  <Upload className="w-4 h-4 text-blue-400" />
+                  <span>Or Upload Custom Icon File (PNG, SVG, ICO)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1388,6 +1729,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                   <div className="w-4 h-4 rounded flex items-center justify-center shrink-0">
                     {isUsingCustomIcon && customIconPreview ? (
                       <img src={customIconPreview} alt="App" className="w-4 h-4 object-cover rounded-xs" />
+                    ) : activePreset?.iconUrl ? (
+                      <img src={activePreset.iconUrl} alt="App" className="w-4 h-4 object-contain rounded-xs" />
                     ) : ActiveIconComponent ? (
                       <ActiveIconComponent className="w-4 h-4" />
                     ) : (
@@ -1418,6 +1761,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                 >
                   {isUsingCustomIcon && customIconPreview ? (
                     <img src={customIconPreview} alt="App" className="w-full h-full object-cover rounded-xl" />
+                  ) : activePreset?.iconUrl ? (
+                    <img src={activePreset.iconUrl} alt="App" className="w-14 h-14 object-contain rounded-xl" />
                   ) : ActiveIconComponent ? (
                     <ActiveIconComponent className="w-14 h-14" />
                   ) : (
@@ -1517,6 +1862,8 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                     <div className="w-6 h-6 flex items-center justify-center">
                       {isUsingCustomIcon && customIconPreview ? (
                         <img src={customIconPreview} alt="App" className="w-5 h-5 object-cover rounded-xs" />
+                      ) : activePreset?.iconUrl ? (
+                        <img src={activePreset.iconUrl} alt="App" className="w-5 h-5 object-contain rounded-xs" />
                       ) : ActiveIconComponent ? (
                         <ActiveIconComponent className="w-5 h-5" />
                       ) : (
@@ -1713,10 +2060,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer"
+            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer flex items-center gap-2.5"
             title="Navigate to Home Studio"
           >
-            Taskapp
+            <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
+            <span>Taskapp</span>
           </button>
         </div>
 
@@ -1750,49 +2098,101 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
           </div>
         </div>
 
-        {/* --- Top Stepper Progress Navigation Tabs (Pure 4-Step Flow) --- */}
+        {/* --- Top Stepper Progress Navigation Tabs (Pure 4-Step Flow with Gated Step Progression) --- */}
         <nav aria-label="Creation Steps" className="stepper-nav-bar w-full flex flex-col space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {STEPS.map((step) => {
               const isCurrent = currentStep === step.id;
               const isPassed = currentStep > step.id;
+              const unlocked = isStepUnlocked(step.id);
               const StepIcon = step.icon;
 
               return (
                 <button
                   key={step.id}
                   type="button"
-                  onClick={() => setCurrentStep(step.id)}
-                  className={`step-tab-btn p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 ${isCurrent
-                    ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/20 ring-1 ring-blue-400'
-                    : isPassed
-                      ? 'bg-[#090F1E]/90 border-emerald-500/30 hover:border-emerald-500/60'
-                      : 'bg-[#090F1E]/50 border-white/10 hover:border-white/20 opacity-70 hover:opacity-100'
-                    }`}
+                  onClick={() => handleStepClick(step.id)}
+                  disabled={!unlocked && !isPassed}
+                  title={
+                    !unlocked
+                      ? `Complete Step ${step.id - 1} first to unlock ${step.title}`
+                      : `Go to ${step.title}`
+                  }
+                  className={`step-tab-btn p-3.5 rounded-xl border text-left transition-all duration-200 flex items-center justify-between gap-3 ${
+                    isCurrent
+                      ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/20 ring-1 ring-blue-400 cursor-default'
+                      : isPassed
+                        ? 'bg-[#090F1E]/90 border-emerald-500/30 hover:border-emerald-500/60 cursor-pointer'
+                        : unlocked
+                          ? 'bg-[#090F1E]/60 border-white/15 hover:border-white/30 cursor-pointer'
+                          : 'bg-[#090F1E]/30 border-white/5 opacity-40 cursor-not-allowed'
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-semibold ${isCurrent
-                        ? 'bg-blue-500 text-white shadow-md'
-                        : isPassed
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-white/10 text-slate-400'
-                        }`}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-semibold ${
+                        isCurrent
+                          ? 'bg-blue-500 text-white shadow-md'
+                          : isPassed
+                            ? 'bg-emerald-500 text-white'
+                            : unlocked
+                              ? 'bg-white/10 text-slate-300'
+                              : 'bg-white/5 text-slate-500'
+                      }`}
                     >
-                      {isPassed ? <Check className="w-4 h-4 stroke-[3]" /> : step.id}
+                      {isPassed ? (
+                        <Check className="w-4 h-4 stroke-[3]" />
+                      ) : !unlocked ? (
+                        <Lock className="w-3.5 h-3.5 text-slate-500" />
+                      ) : (
+                        step.id
+                      )}
                     </div>
 
                     <div className="min-w-0">
-                      <span className={`block text-xs font-semibold truncate ${isCurrent ? 'text-white' : 'text-slate-300'}`}>
-                        {step.title}
-                      </span>
-                      <span className="block text-[10px] text-slate-400 truncate">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`block text-xs font-semibold truncate ${
+                            isCurrent
+                              ? 'text-white'
+                              : unlocked || isPassed
+                                ? 'text-slate-300'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {step.title}
+                        </span>
+                        {!unlocked && !isPassed && (
+                          <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-white/5 text-slate-500 font-mono font-medium border border-white/5">
+                            Locked
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className={`block text-[10px] truncate ${
+                          unlocked || isPassed ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      >
                         {step.subtitle}
                       </span>
                     </div>
                   </div>
 
-                  <StepIcon className={`w-4 h-4 shrink-0 hidden sm:block ${isCurrent ? 'text-blue-400' : 'text-slate-500'}`} />
+                  <div className="shrink-0 hidden sm:block">
+                    {!unlocked && !isPassed ? (
+                      <Lock className="w-3.5 h-3.5 text-slate-600" />
+                    ) : (
+                      <StepIcon
+                        className={`w-4 h-4 ${
+                          isCurrent
+                            ? 'text-blue-400'
+                            : isPassed
+                              ? 'text-emerald-400'
+                              : 'text-slate-500'
+                        }`}
+                      />
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -1858,17 +2258,22 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                     type="button"
                     onClick={() => {
                       setFormError(null);
-                      if (currentStep === 1 && (!appName.trim() || !appUrl.trim())) {
-                        setFormError('Please enter both application name and target URL before continuing.');
+                      if (currentStep === 1 && !isStep1Valid) {
+                        setFormError('Please enter both application name and target URL before continuing to Step 2.');
                         return;
                       }
-                      if (currentStep === 3 && pinType !== 'none' && pinCode.length !== pinLength) {
+                      if (currentStep === 3 && !isStep3Valid) {
                         setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
                         return;
                       }
                       setCurrentStep((prev) => Math.min(4, prev + 1));
                     }}
-                    className="btn-step-next inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold tracking-wider transition-all shadow-md shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                    disabled={currentStep === 1 && !isStep1Valid}
+                    className={`btn-step-next inline-flex items-center gap-2 px-7 py-3 rounded-xl text-xs font-semibold tracking-wider transition-all shadow-md ${
+                      currentStep === 1 && !isStep1Valid
+                        ? 'bg-slate-800/80 text-slate-500 border border-white/10 cursor-not-allowed opacity-50'
+                        : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
+                    }`}
                   >
                     <span>Continue to {STEPS[currentStep].title}</span>
                     <ArrowRight className="w-4 h-4" />
