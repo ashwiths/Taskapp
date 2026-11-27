@@ -4,6 +4,8 @@ import StudioHero from './pages/StudioHero';
 import CreateAppScreen, { type NewAppPayload } from './pages/CreateAppScreen';
 import AppCreatedSuccessScreen from './pages/AppCreatedSuccessScreen';
 import FeaturesScreen from './pages/FeaturesScreen';
+import PhilosophyScreen from './pages/PhilosophyScreen';
+import CreativeStudioPhilosophy from './components/CreativeStudioPhilosophy';
 import { ChromeIcon, EdgeIcon } from './components/BrowserIcons';
 import { useInkBleed } from './ink-bleed/useInkBleed';
 import {
@@ -24,8 +26,10 @@ import {
   SlidersHorizontal,
   Settings,
   ArrowRight,
+  ArrowUp,
   Layers,
   Radio,
+  Database,
 } from 'lucide-react';
 import taskappGlassCard from './assets/taskapp_glass_card.jpg';
 import heroFluidWave from './assets/hero_fluid_wave.jpg';
@@ -178,7 +182,7 @@ export function App() {
   // WebGL2 Organic Ink-Bleed Theme Changer (codemure)
   useInkBleed();
 
-  const [activeView, setActiveView] = useState<'studio' | 'create' | 'success' | 'features'>('studio');
+  const [activeView, setActiveView] = useState<'studio' | 'create' | 'success' | 'features' | 'philosophy'>('studio');
   const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
@@ -364,14 +368,35 @@ export function App() {
     safeInvoke('save_config', { store: { apps: capped } });
   };
 
-  // Hardware-accelerated smooth scrolling (100% native compositor, 0% CPU, 120 FPS)
+  // Scroll to Top helper (smooth or instant)
+  const scrollToTop = (smooth = true) => {
+    window.scrollTo({ top: 0, left: 0, behavior: smooth ? 'smooth' : 'instant' });
+  };
+
+  // State for floating back-to-top button
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 350);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // When activeView changes (navigating between pages), ALWAYS scroll to the top of the page
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [activeView]);
+
+  // Hardware-accelerated smooth scrolling to studio section
   const scrollToStudio = (instant = false) => {
     const el = document.getElementById('studio-section');
     if (!el) return;
     el.scrollIntoView({ behavior: instant ? 'instant' : 'smooth' });
   };
 
-  // When returning home to studio dashboard, jump directly to #studio-section
+  // When returning home to studio dashboard, jump directly to #studio-section only if jumpToDashboard is requested
   useEffect(() => {
     if (jumpToDashboard && activeView === 'studio') {
       const el = document.getElementById('studio-section');
@@ -769,8 +794,8 @@ export function App() {
     return (
       <CreateAppScreen
         onBack={() => {
-          setJumpToDashboard(true);
           setActiveView('studio');
+          scrollToTop(true);
         }}
         onSave={handleSaveNewApp}
         currentAppCount={apps.length}
@@ -789,10 +814,13 @@ export function App() {
       <AppCreatedSuccessScreen
         app={lastCreatedApp}
         onGoHome={() => {
-          setJumpToDashboard(true);
           setActiveView('studio');
+          scrollToTop(true);
         }}
-        onCreateAnother={() => setActiveView('create')}
+        onCreateAnother={() => {
+          setActiveView('create');
+          scrollToTop(false);
+        }}
       />
     );
   }
@@ -802,10 +830,29 @@ export function App() {
     return (
       <FeaturesScreen
         onBack={() => {
-          setJumpToDashboard(true);
           setActiveView('studio');
+          scrollToTop(true);
         }}
-        onCreateApp={() => setActiveView('create')}
+        onCreateApp={() => {
+          setActiveView('create');
+          scrollToTop(false);
+        }}
+      />
+    );
+  }
+
+  // If user navigated to the dedicated Philosophy / Architecture page (Image 2)
+  if (activeView === 'philosophy') {
+    return (
+      <PhilosophyScreen
+        onBack={() => {
+          setActiveView('studio');
+          scrollToTop(true);
+        }}
+        onCreateApp={() => {
+          setActiveView('create');
+          scrollToTop(false);
+        }}
       />
     );
   }
@@ -830,6 +877,10 @@ export function App() {
         onCreateAppClick={() => setActiveView('create')}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onFeaturesClick={() => setActiveView('features')}
+        onPhilosophyClick={() => {
+          setActiveView('philosophy');
+          scrollToTop(true);
+        }}
       />
 
       {/* 2. Visual Theme & Interactive App Studio Section */}
@@ -860,10 +911,10 @@ export function App() {
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-12 flex flex-col space-y-12">
           {/* Section Header with 100 Apps Capacity Indicator */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-white/[0.08]">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium tracking-[0.2em] text-blue-400/90 uppercase mb-2">
-                <ShieldCheck className="w-4 h-4" />
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-white/[0.08]">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.2em] text-blue-400 uppercase">
+                <ShieldCheck className="w-4 h-4 text-blue-400" />
                 <span>Isolated Workspace Studio</span>
               </div>
               <h2 className="font-serif-luxury text-3xl sm:text-4xl text-[#F7F5EE] tracking-tight">
@@ -871,20 +922,36 @@ export function App() {
               </h2>
             </div>
 
-            <div className="flex items-center gap-3.5 flex-wrap">
-              {/* 100 Apps Single User Capacity Metric */}
-              <div className="studio-capacity-badge flex flex-col items-end gap-1 px-4 py-2 rounded-xl bg-white/[0.04] border border-white/10 shadow-sm">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-200">
-                  <span className="text-slate-400">User App Storage:</span>
-                  <span className="font-mono text-emerald-400 font-bold">{apps.length} / {MAX_APPS_LIMIT}</span>
-                  <span className="text-slate-400 text-[11px]">Apps</span>
+            <div className="flex items-center gap-3 shrink-0 flex-wrap sm:flex-nowrap">
+              {/* 100 Apps Capacity Pill - Compact & Elegant */}
+              <div
+                title={`App Storage: ${apps.length} of ${MAX_APPS_LIMIT} apps used (${Math.round((apps.length / MAX_APPS_LIMIT) * 100)}%)`}
+                className="studio-capacity-pill flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#090F1E] border border-white/15 shadow-sm transition-all"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <Database className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-xs text-slate-300 font-medium whitespace-nowrap">Storage</span>
                 </div>
-                <div className="w-32 sm:w-40 h-1.5 rounded-full bg-white/10 overflow-hidden">
+
+                <div className="flex items-center gap-1.5 font-mono text-xs">
+                  <span className="text-emerald-400 font-bold">{apps.length}</span>
+                  <span className="text-slate-500">/</span>
+                  <span className="text-slate-400">{MAX_APPS_LIMIT}</span>
+                  <span className="text-[10px] text-slate-500 uppercase font-sans">Apps</span>
+                </div>
+
+                <div className="w-16 sm:w-20 h-1.5 rounded-full bg-white/10 overflow-hidden shadow-inner">
                   <div
-                    className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400 transition-all duration-500 rounded-full"
-                    style={{ width: `${Math.min((apps.length / MAX_APPS_LIMIT) * 100, 100)}%` }}
+                    className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.max(Math.min((apps.length / MAX_APPS_LIMIT) * 100, 100), apps.length > 0 ? 5 : 0)}%` }}
                   />
                 </div>
+
+                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  {Math.round((apps.length / MAX_APPS_LIMIT) * 100)}%
+                </span>
               </div>
 
               {/* Studio Settings Button */}
@@ -892,12 +959,13 @@ export function App() {
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
                 title="Open Studio Settings"
-                className="btn-settings-header inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-all duration-300 border border-white/10 shadow-sm cursor-pointer hover:border-white/20 active:scale-[0.98]"
+                className="btn-settings-header inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#090F1E] hover:bg-[#0D1528] text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-all duration-200 border border-white/15 shadow-sm cursor-pointer hover:border-white/30 active:scale-[0.98] whitespace-nowrap"
               >
                 <Settings className="w-4 h-4 text-slate-400" />
                 <span>Settings</span>
               </button>
 
+              {/* Primary Action Button: Create New Web App */}
               <button
                 type="button"
                 onClick={() => {
@@ -909,9 +977,9 @@ export function App() {
                   setActiveView('create');
                 }}
                 disabled={apps.length >= MAX_APPS_LIMIT}
-                className="btn-create-header inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-200 text-xs font-medium tracking-wide transition-all duration-300 border border-blue-500/30 shadow-lg shadow-black/30 hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="btn-create-header inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-blue-500 hover:from-blue-500 hover:to-sky-400 text-white text-xs font-semibold tracking-wider uppercase transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-40 whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Create New Web App</span>
               </button>
             </div>
@@ -1408,6 +1476,11 @@ export function App() {
               </div>
             </div>
           )}
+
+          {/* --- Creative Studio Philosophy & Architecture (Image 2 - The Last Page Content) --- */}
+          <div className="pt-10">
+            <CreativeStudioPhilosophy onBackToTop={() => scrollToTop(true)} />
+          </div>
         </div>
       </section>
 
@@ -1557,6 +1630,24 @@ export function App() {
         }}
         maxApps={MAX_APPS_LIMIT}
       />
+
+      {/* Floating Scroll-to-Top Button */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 16, scale: 0.85 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.85 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => scrollToTop(true)}
+            title="Scroll to top of page"
+            className="btn-scroll-top fixed bottom-6 right-6 z-40 p-3 rounded-full bg-blue-600/90 hover:bg-blue-500 text-white shadow-xl shadow-blue-500/30 border border-blue-400/40 backdrop-blur-md transition-all hover:scale-110 active:scale-95 cursor-pointer flex items-center justify-center group"
+          >
+            <ArrowUp className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

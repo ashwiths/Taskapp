@@ -147,15 +147,17 @@ html[data-theme="light"] .hero-vignette {
 }
 
 html[data-theme="light"] .animate-mesh-primary {
-  background: radial-gradient(circle at 70% 70%, rgba(147, 197, 253, 0.35) 0%, rgba(199, 210, 254, 0.20) 45%, transparent 75%) !important;
-  opacity: 0.55 !important;
-  filter: blur(14px) !important;
+  animation: none !important;
+  will-change: auto !important;
+  background: radial-gradient(circle at 70% 70%, rgba(147, 197, 253, 0.25) 0%, rgba(199, 210, 254, 0.15) 45%, transparent 75%) !important;
+  opacity: 0.5 !important;
 }
 
 html[data-theme="light"] .animate-mesh-secondary {
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.3) 0%, rgba(224, 231, 255, 0.18) 50%, transparent 80%) !important;
-  opacity: 0.45 !important;
-  filter: blur(12px) !important;
+  animation: none !important;
+  will-change: auto !important;
+  background: radial-gradient(circle, rgba(186, 230, 253, 0.2) 0%, rgba(224, 231, 255, 0.12) 50%, transparent 80%) !important;
+  opacity: 0.4 !important;
 }
 
 html[data-theme="light"] .hero-section-root nav button,
@@ -549,16 +551,54 @@ html[data-theme="light"] .studio-add-card p.text-slate-300 {
   font-weight: 400 !important;
 }
 
-/* Studio Capacity Badge & Header Buttons */
+/* Studio Capacity Badge / Pill & Header Buttons */
+html[data-theme="light"] .studio-capacity-pill,
 html[data-theme="light"] .studio-capacity-badge {
   background-color: #FFFFFF !important;
   border: 1.5px solid #CBD5E1 !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 2px 8px -1px rgba(15, 23, 42, 0.06) !important;
 }
 
+html[data-theme="light"] .studio-capacity-pill span.text-slate-300,
 html[data-theme="light"] .studio-capacity-badge span.text-slate-200 {
   color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .studio-capacity-pill span.text-slate-400,
+html[data-theme="light"] .studio-capacity-pill span.text-slate-500,
+html[data-theme="light"] .studio-capacity-badge span.text-slate-400 {
+  color: #475569 !important;
   font-weight: 600 !important;
+}
+
+html[data-theme="light"] .studio-capacity-pill .bg-emerald-500\/15,
+html[data-theme="light"] .studio-capacity-badge .bg-emerald-500\/15 {
+  background-color: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+}
+
+html[data-theme="light"] .studio-capacity-pill .text-emerald-400,
+html[data-theme="light"] .studio-capacity-badge .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html[data-theme="light"] .studio-capacity-pill .bg-white\/10,
+html[data-theme="light"] .studio-capacity-badge .bg-white\/10 {
+  background-color: #E2E8F0 !important;
+}
+
+html[data-theme="light"] .btn-settings-header {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #1E293B !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .btn-settings-header:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
 }
 
 html[data-theme="light"] .btn-create-header {
@@ -1416,7 +1456,7 @@ html[data-theme="light"] .comparison-table-wrapper {
   box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.08) !important;
 }
 
-html[data-theme="light"] .comparison-table-wrapper > div:first-child {
+html[data-theme="light"] .comparison-table-wrapper>div:first-child {
   border-bottom: 1.5px solid #E2E8F0 !important;
   background-color: #F8FAFC !important;
 }
@@ -1553,4 +1593,434 @@ html[data-theme="light"] main .app-form-card {
 html[data-theme="light"] footer {
   border-color: #CBD5E1 !important;
   color: #64748B !important;
+}
+
+html[data-theme="light"] .btn-scroll-top {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #60A5FA !important;
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.35) !important;
+}
+
+html[data-theme="light"] .btn-scroll-top:hover {
+  background-color: #1D4ED8 !important;
+  border-color: #3B82F6 !important;
+}
+
+/* --------------------------------------------------------------------------
+   CreateAppScreen Studio Redesign (3-Step Studio & Live Preview)
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .step-tab-btn {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .step-tab-btn:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+
+html[data-theme="light"] .step-tab-btn.bg-blue-600\/20 {
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.16) !important;
+}
+
+html[data-theme="light"] .step-tab-btn span {
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .step-tab-btn span.text-slate-400 {
+  color: #64748B !important;
+}
+
+/* --------------------------------------------------------------------------
+   CreateAppScreen Studio (4-Step Studio & Step 4 Live Preview)
+   -------------------------------------------------------------------------- */
+/* Step 4 Editorial Header Banner */
+html[data-theme="light"] .preview-header-banner {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
+}
+
+html[data-theme="light"] .preview-header-banner .step4-tag {
+  color: #2563EB !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .preview-header-banner .step4-heading,
+html[data-theme="light"] .preview-header-banner h3 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .preview-header-banner .step4-subtext,
+html[data-theme="light"] .preview-header-banner p {
+  color: #475569 !important;
+  font-weight: 400 !important;
+}
+
+html[data-theme="light"] .preview-header-banner .step4-ready-badge {
+  background-color: #ECFDF5 !important;
+  border: 1.5px solid #A7F3D0 !important;
+  color: #059669 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .preview-header-banner .step4-ready-badge svg {
+  color: #059669 !important;
+}
+
+/* Section Card Titles & Header Sub-Badges */
+html[data-theme="light"] .preview-section-title {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .mockup-frame-badge {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #475569 !important;
+}
+
+/* Windows 11 Desktop Mockup Window */
+html[data-theme="light"] .app-mockup-window {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] .mockup-titlebar {
+  background-color: #F1F5F9 !important;
+  border-bottom: 1px solid #CBD5E1 !important;
+}
+
+html[data-theme="light"] .mockup-titlebar-text {
+  color: #1E293B !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .mockup-canvas {
+  background: #FFFFFF !important;
+}
+
+html[data-theme="light"] .mockup-icon-box {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #E2E8F0 !important;
+  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="light"] .mockup-app-title {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .mockup-app-url {
+  color: #64748B !important;
+}
+
+html[data-theme="light"] .mockup-badge-engine {
+  background-color: #EFF6FF !important;
+  border: 1px solid #BFDBFE !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .mockup-badge-accounts {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .mockup-badge-security {
+  background-color: #FEF3C7 !important;
+  border: 1px solid #FCD34D !important;
+  color: #B45309 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .mockup-badge-unprotected {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #64748B !important;
+}
+
+/* Taskbar Simulator Box & Strip */
+html[data-theme="light"] .taskbar-status-badge.pinned {
+  background-color: #ECFDF5 !important;
+  border: 1.5px solid #A7F3D0 !important;
+  color: #059669 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .taskbar-status-badge.studio-only {
+  background-color: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .taskbar-strip {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) inset !important;
+}
+
+html[data-theme="light"] .taskbar-strip svg.text-slate-300 {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .pinned-app-item {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #93C5FD !important;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15) !important;
+}
+
+/* Taskbar Shortcut Option Cards */
+html[data-theme="light"] .taskbar-shortcut-card.selected {
+  background-color: #EFF6FF !important;
+  border: 2px solid #2563EB !important;
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.16) !important;
+}
+
+html[data-theme="light"] .taskbar-shortcut-card.unselected {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+}
+
+html[data-theme="light"] .taskbar-shortcut-card.unselected:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+}
+
+html[data-theme="light"] .taskbar-shortcut-card .shortcut-title {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .taskbar-shortcut-card .shortcut-desc {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .taskbar-shortcut-card .shortcut-code {
+  color: #1D4ED8 !important;
+  background-color: #DBEAFE !important;
+  border: 1px solid #BFDBFE !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+}
+
+/* 3-Step Specs Breakdown Matrix Cards */
+html[data-theme="light"] .spec-validated-badge {
+  background-color: #ECFDF5 !important;
+  border: 1.5px solid #A7F3D0 !important;
+  color: #047857 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .spec-validated-badge svg {
+  color: #047857 !important;
+}
+
+html[data-theme="light"] .spec-matrix-card,
+html[data-theme="light"] .app-form-card .spec-matrix-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .spec-matrix-card:hover,
+html[data-theme="light"] .app-form-card .spec-matrix-card:hover {
+  border-color: #94A3B8 !important;
+  box-shadow: 0 8px 20px -2px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-theme="light"] .spec-card-label {
+  color: #334155 !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .spec-card-value {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .spec-card-detail {
+  color: #475569 !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="light"] .spec-pill.pill-blue {
+  background-color: #EFF6FF !important;
+  border: 1px solid #BFDBFE !important;
+  color: #1D4ED8 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .spec-pill.pill-emerald {
+  background-color: #ECFDF5 !important;
+  border: 1px solid #A7F3D0 !important;
+  color: #047857 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .spec-pill.pill-amber {
+  background-color: #FFFBEB !important;
+  border: 1px solid #FDE68A !important;
+  color: #B45309 !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="light"] .spec-pill.pill-slate {
+  background-color: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #475569 !important;
+  font-weight: 600 !important;
+}
+
+/* Step 3 PIN Don'ts Box */
+html[data-theme="light"] .pin-donts-box {
+  background-color: #FFFBEB !important;
+  border: 1.5px solid #FDE68A !important;
+}
+
+html[data-theme="light"] .pin-donts-box h4 {
+  color: #92400E !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .pin-donts-box .bg-black\/30 {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #FDE68A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .pin-donts-box span {
+  color: #78350F !important;
+}
+
+html[data-theme="light"] .pin-donts-box strong {
+  color: #451A03 !important;
+}
+
+/* Navigation Action Buttons */
+html[data-theme="light"] .btn-step-prev,
+html[data-theme="light"] .btn-cancel-action {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .btn-step-prev:hover,
+html[data-theme="light"] .btn-cancel-action:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .btn-step-next {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #1D4ED8 !important;
+}
+
+html[data-theme="light"] .btn-step-next:hover {
+  background-color: #1D4ED8 !important;
+}
+
+/* --------------------------------------------------------------------------
+   18. Creative Studio Philosophy (AAA isolutions) - Image 2
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .philosophy-hero-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.08), 0 4px 10px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .philosophy-hero-card h3 {
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .philosophy-hero-card a h3 {
+  color: #0F172A !important;
+}
+
+html[data-theme="light"] .philosophy-hero-card a:hover h3 {
+  color: #2563EB !important;
+}
+
+html[data-theme="light"] .philosophy-hero-card p {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .philosophy-quote-box {
+  background-color: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .philosophy-quote-box blockquote {
+  color: #1E293B !important;
+}
+
+html[data-theme="light"] .philosophy-quote-box span {
+  color: #2563EB !important;
+}
+
+html[data-theme="light"] .philosophy-card {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] .philosophy-card:hover {
+  background-color: #F8FAFC !important;
+  border-color: #3B82F6 !important;
+  box-shadow: 0 10px 25px -4px rgba(37, 99, 235, 0.12) !important;
+}
+
+html[data-theme="light"] .philosophy-card h4 {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="light"] .philosophy-card p {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .philosophy-icon-box {
+  background-color: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) inset !important;
+}
+
+html[data-theme="light"] .philosophy-badge {
+  background-color: #EFF6FF !important;
+  border: 1.5px solid #BFDBFE !important;
+  color: #1D4ED8 !important;
+}
+
+html[data-theme="light"] .philosophy-footer {
+  border-color: #CBD5E1 !important;
+  color: #64748B !important;
+}
+
+html[data-theme="light"] .philosophy-footer span.text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .philosophy-footer button {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html[data-theme="light"] .philosophy-footer button:hover {
+  background-color: #F8FAFC !important;
+  border-color: #94A3B8 !important;
 }

@@ -66,9 +66,14 @@ export const FeaturesScreen: React.FC<FeaturesScreenProps> = ({ onBack, onCreate
         </button>
 
         <div className="absolute left-1/2 -translate-x-1/2">
-          <h1 className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] font-normal cursor-default">
+          <button
+            type="button"
+            onClick={onBack}
+            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer"
+            title="Navigate to Home Studio"
+          >
             Taskapp
-          </h1>
+          </button>
         </div>
 
         <div className="flex items-center gap-3">

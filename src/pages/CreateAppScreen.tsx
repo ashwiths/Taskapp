@@ -2,6 +2,7 @@ import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowRight,
   Sparkles,
   Upload,
   Plus,
@@ -22,7 +23,10 @@ import {
   ShieldOff,
   Eye,
   EyeOff,
-  Delete
+  Delete,
+  Monitor,
+  CheckCircle2,
+  Sparkle
 } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
@@ -106,6 +110,9 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   defaultAutoPin,
   defaultRequirePin,
 }) => {
+  // 4-Step Creation Studio State (1: Identity & Icons, 2: Engine & Accounts, 3: Security & PIN, 4: Full Preview & Review)
+  const [currentStep, setCurrentStep] = useState<number>(1);
+
   // App Core Identity
   const [appName, setAppName] = useState('Gmail');
   const [appUrl, setAppUrl] = useState('https://mail.google.com');
@@ -133,7 +140,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     defaultBrowser ?? 'ask_every_time'
   );
 
-  // Taskbar Pinning choice ("whether is want to pin in the task bar")
+  // Taskbar Pinning choice
   const [pinToTaskbar, setPinToTaskbar] = useState<boolean>(defaultAutoPin ?? true);
 
   // Profiles List (Gmail IDs or accounts)
@@ -152,7 +159,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
 
   const [selectedDefaultProfId, setSelectedDefaultProfId] = useState<string>('prof_personal');
 
-  // PIN Security Lock ("PIN Typer" feature for initial creation)
+  // PIN Security Lock
   const [pinType, setPinType] = useState<'none' | '4_digit' | '6_digit'>(
     defaultRequirePin ? '4_digit' : 'none'
   );
@@ -223,6 +230,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     });
   }, [searchQuery, selectedCategory]);
 
+  // Active preset item for live preview
+  const activePreset = useMemo(() => {
+    return COMPREHENSIVE_PRESET_APPS.find((p) => p.id === selectedPresetId);
+  }, [selectedPresetId]);
+
   // Handler for selecting one of the 35+ brand presets
   const handleSelectPreset = (preset: PresetAppItem) => {
     setSelectedPresetId(preset.id);
@@ -264,12 +276,12 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     try {
       let launched = false;
 
-      // Priority 1: Native Tauri command (when running in compiled desktop app)
+      // Priority 1: Native Tauri command
       const res = await safeInvoke('open_incognito', { url: urlToTest });
       if (res !== null) {
         launched = true;
       } else {
-        // Priority 2: In web preview (localhost:5173), trigger Vite local server to spawn real Edge InPrivate / Chrome Incognito
+        // Priority 2: In web preview fallback
         try {
           const apiRes = await fetch('/api/open-incognito', {
             method: 'POST',
@@ -339,15 +351,23 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     setProfiles(profiles.map((p) => (p.id === id ? { ...p, ...updates } : p)));
   };
 
+  // Step Validation Checkers
+  const isStep1Valid = appName.trim().length > 0 && appUrl.trim().length > 0;
+  const isStep2Valid = true;
+  const isStep3Valid = pinType === 'none' || pinCode.length === pinLength;
+  const isStep4Valid = isStep1Valid && isStep3Valid;
+
   // Save and submit
   const handleSaveApp = () => {
     setFormError(null);
     if (!appName.trim()) {
       setFormError('Please enter an application name.');
+      setCurrentStep(1);
       return;
     }
     if (!appUrl.trim()) {
       setFormError('Please enter a target web URL.');
+      setCurrentStep(1);
       return;
     }
 
@@ -356,12 +376,10 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
       return;
     }
 
-    // Validate PIN if PIN lock is selected
-    if (pinType !== 'none') {
-      if (pinCode.length !== pinLength) {
-        setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
-        return;
-      }
+    if (pinType !== 'none' && pinCode.length !== pinLength) {
+      setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
+      setCurrentStep(3);
+      return;
     }
 
     let validatedUrl = appUrl.trim();
@@ -404,6 +422,1259 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     onSave(newApp);
   };
 
+  // 4-Step Dedicated Stepper Definition (Full-Screen Studio)
+  const STEPS = [
+    { id: 1, title: 'Identity & Icons', subtitle: 'App name, link & brand icon', icon: Globe },
+    { id: 2, title: 'Launch Engine', subtitle: 'Chrome/Edge vs Standalone App', icon: Layers },
+    { id: 3, title: 'App Security & PIN', subtitle: 'Hardware PIN & dialpad lock', icon: Lock },
+    { id: 4, title: 'Review & Live Preview', subtitle: 'Full 360° preview & taskbar', icon: Monitor },
+  ];
+
+  // Render Section 1: App Identity & Icons (Full-Screen Layout)
+  const renderSectionIdentity = () => (
+    <div className="space-y-6">
+      {/* 1. App Identity & Web Link */}
+      <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
+        <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+          <Globe className="w-4 h-4 text-blue-400" />
+          <span>1. App Identity & Web Link</span>
+        </h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* App Name */}
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-300 tracking-wide">
+              Application Name
+            </label>
+            <input
+              type="text"
+              value={appName}
+              onChange={(e) => setAppName(e.target.value)}
+              placeholder="e.g. Gmail, Figma, Claude, WhatsApp"
+              className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all"
+            />
+          </div>
+
+          {/* Target Web URL */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-medium text-slate-300 tracking-wide">
+                Target Web URL
+              </label>
+              {testNotice ? (
+                <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 animate-pulse">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+                  <span>{testNotice}</span>
+                </span>
+              ) : (
+                <span className="text-[10px] text-slate-400">Opens in isolated WebView2</span>
+              )}
+            </div>
+
+            <div className="relative flex items-center">
+              <input
+                type="url"
+                value={appUrl}
+                onChange={(e) => setAppUrl(e.target.value)}
+                placeholder="https://..."
+                className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all pr-44 font-mono text-xs"
+              />
+
+              {/* Interactive Incognito Test Button */}
+              <button
+                type="button"
+                onClick={handleTestUrlIncognito}
+                disabled={isTestingUrl || !appUrl.trim()}
+                title="Launch this URL in Microsoft Edge InPrivate or Chrome Incognito"
+                className="absolute right-2 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 hover:text-white flex items-center gap-1.5 text-xs font-medium tracking-wide transition-all duration-200 cursor-pointer shadow-sm group active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Shield className="w-3.5 h-3.5 text-indigo-400 group-hover:scale-110 transition-transform" />
+                <span>Test in Incognito</span>
+                <ExternalLink className="w-3.5 h-3.5 text-indigo-300/80 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Brand Icons Grid + Upload (Full-Screen Grid) */}
+      <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.08]">
+          <div>
+            <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-amber-400" />
+              <span>Select App Icon or Upload Custom (35+ Brand Icons)</span>
+            </h3>
+            <p className="text-xs text-slate-300 mt-1">
+              Choose an authentic brand vector icon or upload your personal desktop icon.
+            </p>
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative w-full lg:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search 35+ apps (e.g. Figma, Claude)..."
+              className="app-form-input w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Category Filter Tabs */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
+          {CATEGORIES.map((cat) => {
+            const count =
+              cat === 'All'
+                ? COMPREHENSIVE_PRESET_APPS.length
+                : COMPREHENSIVE_PRESET_APPS.filter((p) => p.category === cat).length;
+            const isActive = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
+                  ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
+                  : 'bg-[#070C18] text-slate-300 hover:text-white hover:bg-[#0D1528] border border-white/10'
+                  }`}
+              >
+                <span>{cat}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-blue-400/30 text-white font-mono' : 'bg-white/10 text-slate-400'
+                    }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Full-Screen Icons Grid (Up to 7 Columns for Maximum Space) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 gap-3.5 max-h-[440px] overflow-y-auto pr-1 no-scrollbar pt-1">
+          {/* Tile 0: Custom Icon Upload */}
+          <div
+            onClick={() => fileInputRef.current?.click()}
+            className={`custom-icon-tile relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
+              ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
+              : 'bg-[#070C18]/90 border-white/20 hover:border-blue-400/60 hover:bg-[#0D1528]'
+              }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+
+            {customIconPreview ? (
+              <div className="w-11 h-11 rounded-xl overflow-hidden border border-blue-400/50 shadow-md">
+                <img src={customIconPreview} alt="Custom" className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div className="w-11 h-11 rounded-xl bg-white/[0.04] group-hover:bg-blue-500/20 border border-white/10 group-hover:border-blue-400/40 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors">
+                <Upload className="w-5 h-5" />
+              </div>
+            )}
+
+            <div className="flex flex-col items-center">
+              <span className="text-xs font-medium text-blue-300 truncate max-w-full">
+                {customIconPreview ? 'Custom Icon' : 'Upload Icon'}
+              </span>
+              <span className="text-[10px] text-slate-500 mt-0.5">PNG, SVG, ICO</span>
+            </div>
+
+            {isUsingCustomIcon && (
+              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-white shadow-md ring-2 ring-[#050811]">
+                <Check className="w-3 h-3 stroke-[3]" />
+              </span>
+            )}
+          </div>
+
+          {/* 35+ Authentic Brand SVG Icons */}
+          {filteredPresets.map((preset) => {
+            const isSelected = selectedPresetId === preset.id && !isUsingCustomIcon;
+            const IconComponent = preset.iconComponent;
+
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleSelectPreset(preset)}
+                className={`preset-item-card relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden ${isSelected
+                  ? 'border-blue-500 bg-blue-500/15 shadow-lg'
+                  : 'border-white/10 bg-[#070C18]/85 hover:border-white/25'
+                  }`}
+                style={
+                  isSelected
+                    ? {
+                      borderColor: preset.color,
+                      backgroundColor: `${preset.color}15`,
+                      boxShadow: `0 0 20px -2px ${preset.color}55, 0 6px 14px -3px rgba(0,0,0,0.6)`,
+                    }
+                    : undefined
+                }
+              >
+                {/* Background glow sheen */}
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
+                  style={{
+                    background: `radial-gradient(circle at 50% 0%, ${preset.color}20 0%, transparent 75%)`,
+                  }}
+                />
+
+                {/* Vector Brand Logo Container */}
+                <div
+                  className={`preset-icon-container w-11 h-11 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-md relative z-10 border bg-[#070C18] ${isSelected ? '' : 'border-white/15'
+                    }`}
+                  style={
+                    isSelected
+                      ? {
+                        borderColor: preset.color,
+                      }
+                      : undefined
+                  }
+                >
+                  <IconComponent className="w-6 h-6" />
+                </div>
+
+                {/* Label & Category */}
+                <div className="flex flex-col items-center relative z-10 w-full mt-1.5">
+                  <span className="text-xs font-medium text-slate-100 group-hover:text-white truncate max-w-full">
+                    {preset.name}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 truncate max-w-full">
+                    {preset.category}
+                  </span>
+                </div>
+
+                {/* Active Selected Checkmark */}
+                {isSelected && (
+                  <span
+                    className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-md ring-2 ring-[#050811] z-20"
+                    style={{ backgroundColor: preset.color }}
+                  >
+                    <Check className="w-3 h-3 stroke-[3]" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render Section 2: Launch Engine & Multi-Account Profiles
+  const renderSectionEngine = () => (
+    <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
+        <div>
+          <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+            <Layers className="w-4 h-4 text-emerald-400" />
+            <span>2. Choose Launch Engine (Option 1 vs Option 2)</span>
+          </h3>
+          <p className="text-xs text-slate-300 mt-1">
+            Select whether to open in Chrome/Edge or in Taskapp's standalone browser shell with persistent login.
+          </p>
+        </div>
+      </div>
+
+      {/* Launch Mode Selection: Option 1 vs Option 2 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Option 1: Open in Google Chrome / Microsoft Edge */}
+        <div
+          onClick={() => setLaunchMode('system_browser')}
+          className={`launch-mode-card p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 relative overflow-hidden ${launchMode === 'system_browser'
+            ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
+            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+            }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Radio
+                className={`w-4 h-4 ${launchMode === 'system_browser' ? 'text-blue-400' : 'text-slate-500'
+                  }`}
+              />
+              <h4 className="text-sm font-medium text-white flex items-center gap-2">
+                <span>Option 1: Open in Chrome / Edge</span>
+              </h4>
+            </div>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/10 border border-white/15 text-slate-200">
+              System Browser
+            </span>
+          </div>
+
+          <div className="google-trust-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium self-start">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Safe & Secure • Trusted by Google</span>
+          </div>
+
+          <p className="text-xs text-slate-200 leading-relaxed font-normal">
+            Opens this app in your regular <span className="text-white font-medium">Google Chrome</span> or <span className="text-white font-medium">Microsoft Edge</span> browser with official Google OAuth sandboxing and zero credential leakage.
+          </p>
+
+          <div className="pt-2 border-t border-white/[0.08] text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+              <span>Uses your default browser tabs, bookmarks, and regular profiles.</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 self-end sm:self-auto">
+              {(['ask_every_time', 'chrome', 'edge'] as const).map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setBrowserPreference(b);
+                  }}
+                  className={`browser-pref-pill px-2.5 py-1 rounded text-[10px] font-medium transition-colors cursor-pointer ${browserPreference === b
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40'
+                    : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                    }`}
+                >
+                  {b === 'ask_every_time' ? 'Ask Every Time' : b === 'chrome' ? 'Chrome' : 'Edge'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Option 2: Open in Taskapp Standalone Browser Shell */}
+        <div
+          onClick={() => setLaunchMode('standalone_app')}
+          className={`launch-mode-card p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 relative overflow-hidden ${launchMode === 'standalone_app'
+            ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
+            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+            }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Radio
+                className={`w-4 h-4 ${launchMode === 'standalone_app' ? 'text-emerald-400' : 'text-slate-500'
+                  }`}
+              />
+              <h4 className="text-sm font-medium text-white flex items-center gap-2">
+                <span>Option 2: Open in Taskapp Browser</span>
+              </h4>
+            </div>
+            <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold">
+              Recommended
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-300 leading-relaxed font-light">
+            Launches as a pure standalone desktop app with zero browser tab or address bar clutter.
+          </p>
+
+          <div className="launch-notice-box p-3.5 rounded-xl bg-black/40 border border-emerald-400/25 space-y-1.5 text-[11px]">
+            <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
+              <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+              <span>Single-Account Persistent Login:</span>
+            </div>
+            <p className="text-slate-300 leading-relaxed font-light">
+              • For new users, log in to <span className="text-white font-medium">1 account</span> during first launch.<br />
+              • Once logged in, every time you open this app in the future, it directly opens that <span className="text-white font-medium">same logged-in account/mail</span> automatically without asking you to sign in again!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Conditional Account Configuration */}
+      {launchMode === 'system_browser' ? (
+        <div className="space-y-6 pt-2 border-t border-white/[0.08]">
+          <div className="google-security-callout p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3.5 shadow-sm">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+              <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h5 className="text-xs font-semibold text-emerald-300">
+                  Safe & Secure • Official Google & Microsoft Browser Engine
+                </h5>
+                <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 font-semibold">
+                  Zero Interception
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                Option 1 opens directly in your installed <strong className="text-white font-medium">Google Chrome</strong> or <strong className="text-white font-medium">Microsoft Edge</strong> browser. All passwords, 2-Step Verification, and OAuth cookies remain strictly in your browser's encrypted profile—Taskapp never reads, intercepts, or transmits your credentials.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+            <div>
+              <h4 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-emerald-400" />
+                <span>Multi-Account Profiles & Launch Policy</span>
+              </h4>
+              <p className="text-xs text-slate-300 mt-1">
+                Specify which email accounts to isolate, or prompt the Account Picker popup every time.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddProfile}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 hover:text-white text-xs font-medium transition-all duration-200 cursor-pointer self-start sm:self-auto shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Account</span>
+            </button>
+          </div>
+
+          {/* Launch Policy Options */}
+          <div className="space-y-3">
+            <label className="block text-xs font-medium text-slate-300 tracking-wide flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+              <span>When clicking the taskbar shortcut:</span>
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div
+                onClick={() => setLaunchPolicy('ask_every_time')}
+                className={`launch-policy-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${launchPolicy === 'ask_every_time'
+                  ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/15 ring-1 ring-blue-400/80'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+                  }`}
+              >
+                <Radio
+                  className={`w-4 h-4 mt-0.5 shrink-0 ${launchPolicy === 'ask_every_time' ? 'text-blue-400' : 'text-slate-500'
+                    }`}
+                />
+                <div className="space-y-1">
+                  <h5 className="text-xs font-semibold text-white flex items-center gap-2">
+                    <span>Ask Every Time (Account Picker)</span>
+                    <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-300 border border-blue-400/30 font-mono font-semibold">
+                      Recommended
+                    </span>
+                  </h5>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Pops up the compact frameless account selector right above the taskbar so you can pick which account to open.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                onClick={() => setLaunchPolicy('always_launch_specific')}
+                className={`launch-policy-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${launchPolicy === 'always_launch_specific'
+                  ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/15 ring-1 ring-blue-400/80'
+                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+                  }`}
+              >
+                <Radio
+                  className={`w-4 h-4 mt-0.5 shrink-0 ${launchPolicy === 'always_launch_specific' ? 'text-blue-400' : 'text-slate-500'
+                    }`}
+                />
+                <div className="space-y-1">
+                  <h5 className="text-xs font-semibold text-white">
+                    <span>Always Launch Specific Account</span>
+                  </h5>
+                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                    Immediately opens the selected primary account window directly without showing the picker popup.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {launchPolicy === 'always_launch_specific' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-400/30 space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-blue-200">
+                    Select Primary Account to Launch Automatically:
+                  </span>
+                  <span className="text-[10px] text-slate-400">Direct launch target</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {profiles.map((p) => {
+                    const isPrimary = selectedDefaultProfId === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setSelectedDefaultProfId(p.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 border transition-all cursor-pointer ${isPrimary
+                          ? 'bg-blue-600/30 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
+                          : 'bg-black/30 border-white/10 text-slate-300 hover:text-white'
+                          }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: p.color }}
+                        />
+                        <span className="truncate max-w-[200px]">{p.label}</span>
+                        {isPrimary && <Check className="w-3.5 h-3.5 text-blue-300 stroke-[3]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Target Browser Selection for Option 1 */}
+          <div className="browser-routing-box p-4 rounded-xl bg-blue-500/10 border border-blue-400/25 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-blue-400" />
+                <span>Target Browser Selection</span>
+              </span>
+              <span className="text-[10px] text-blue-300 font-mono bg-blue-500/20 px-2 py-0.5 rounded border border-blue-400/30">
+                Multi-Account Routing
+              </span>
+            </div>
+
+            <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+              Choose which browser to open your accounts in, or select <span className="text-white font-medium">Ask Every Time</span> to pick between Chrome and Edge on each launch:
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setBrowserPreference('chrome')}
+                className={`browser-pref-btn p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'chrome'
+                  ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
+                  : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
+                  <span className="text-xs font-medium">Google Chrome</span>
+                </div>
+                {browserPreference === 'chrome' && <Check className="w-3.5 h-3.5 text-blue-300" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBrowserPreference('edge')}
+                className={`browser-pref-btn p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'edge'
+                  ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
+                  : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-teal-400 shrink-0" />
+                  <span className="text-xs font-medium">Microsoft Edge</span>
+                </div>
+                {browserPreference === 'edge' && <Check className="w-3.5 h-3.5 text-blue-300" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBrowserPreference('ask_every_time')}
+                className={`browser-pref-btn p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'ask_every_time'
+                  ? 'bg-emerald-600/25 border-emerald-400 text-white shadow-sm ring-1 ring-emerald-400'
+                  : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                  <span className="text-xs font-medium">Ask Every Time</span>
+                </div>
+                {browserPreference === 'ask_every_time' && <Check className="w-3.5 h-3.5 text-emerald-300" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Configured Account Profiles Header */}
+          <div className="flex items-center justify-between pt-1">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 tracking-wide">
+                Configured Account Profiles ({profiles.length})
+              </label>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Configure individual email and account sessions for Chrome or Edge.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddProfile}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Account</span>
+            </button>
+          </div>
+
+          {/* Configured Account Profiles List */}
+          <div className="space-y-3">
+            <AnimatePresence>
+              {profiles.map((prof, index) => (
+                <motion.div
+                  key={prof.id}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="profile-config-row p-4 rounded-xl bg-[#070C18]/90 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
+                >
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={prof.label}
+                        onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
+                        placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
+                        className="app-form-input w-full px-3.5 py-2 rounded-lg bg-[#050811] border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 self-end sm:self-auto">
+                    <div className="color-picker-box flex items-center gap-1.5 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10">
+                      {PROFILE_COLOR_PALETTE.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() => handleUpdateProfile(prof.id, { color: c.hex })}
+                          title={c.name}
+                          className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${prof.color === c.hex
+                            ? 'scale-125 ring-2 ring-white/60'
+                            : 'hover:scale-110 opacity-70'
+                            }`}
+                          style={{ backgroundColor: c.hex }}
+                        />
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteProfile(prof.id)}
+                      disabled={profiles.length <= 1}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      title="Delete account"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      ) : (
+        <div className="launch-notice-box p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3.5">
+          <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+            <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
+          </div>
+          <div className="space-y-1">
+            <h5 className="text-xs font-semibold text-emerald-300">
+              Single Account Mode (Auto-Saved Login)
+            </h5>
+            <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+              No manual account setup needed here. When you launch this standalone app for the first time, simply sign in once with your account. Taskapp automatically remembers your login session permanently for all future launches.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  // Render Section 3: App Security & PIN Lock (Pure Focused Security Step)
+  const renderSectionSecurity = () => (
+    <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
+        <div>
+          <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+            <Lock className="w-4 h-4 text-amber-400" />
+            <span>3. App Security & PIN Typer</span>
+          </h3>
+          <p className="text-xs text-slate-300 mt-1">
+            Require a custom 4-digit or 6-digit security PIN before launching this app.
+          </p>
+        </div>
+        {pinType !== 'none' && (
+          <span className="text-[10px] font-mono px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 self-start sm:self-auto flex items-center gap-1.5 font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            <span>{pinType === '4_digit' ? '4-Digit PIN' : '6-Digit PIN'} Active</span>
+          </span>
+        )}
+      </div>
+
+      {/* PIN Type Selector: No PIN vs 4-Digit PIN vs 6-Digit PIN */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        {/* Option: No PIN */}
+        <div
+          onClick={() => {
+            setPinType('none');
+            setPinCode('');
+            setPinError(null);
+          }}
+          className={`pin-mode-card p-5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 ${pinType === 'none'
+            ? 'bg-slate-800/40 border-slate-400 shadow-md ring-1 ring-slate-400/50'
+            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+            }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Radio className={`w-4 h-4 ${pinType === 'none' ? 'text-slate-200' : 'text-slate-500'}`} />
+              <h4 className="text-xs font-semibold text-white">No PIN</h4>
+            </div>
+            <ShieldOff className="w-4 h-4 text-slate-400" />
+          </div>
+          <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+            Direct launch with no PIN verification prompt.
+          </p>
+        </div>
+
+        {/* Option: 4-Digit PIN */}
+        <div
+          onClick={() => {
+            setPinType('4_digit');
+            if (pinCode.length > 4) setPinCode(pinCode.slice(0, 4));
+            setPinError(null);
+          }}
+          className={`pin-mode-card p-5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 ${pinType === '4_digit'
+            ? 'bg-amber-600/15 border-amber-400 shadow-md shadow-amber-500/10 ring-1 ring-amber-400'
+            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+            }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Radio className={`w-4 h-4 ${pinType === '4_digit' ? 'text-amber-400' : 'text-slate-500'}`} />
+              <h4 className="text-xs font-semibold text-white">4-Digit PIN</h4>
+            </div>
+            <KeyRound className="w-4 h-4 text-amber-400" />
+          </div>
+          <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+            Quick 4-number passcode (e.g. 1 2 3 4) for fast access.
+          </p>
+        </div>
+
+        {/* Option: 6-Digit PIN */}
+        <div
+          onClick={() => {
+            setPinType('6_digit');
+            setPinError(null);
+          }}
+          className={`pin-mode-card p-5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 ${pinType === '6_digit'
+            ? 'bg-emerald-600/15 border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400'
+            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
+            }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Radio className={`w-4 h-4 ${pinType === '6_digit' ? 'text-emerald-400' : 'text-slate-500'}`} />
+              <h4 className="text-xs font-semibold text-white">6-Digit PIN</h4>
+            </div>
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+          </div>
+          <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+            Maximum security 6-number passcode (e.g. 1 2 3 4 5 6).
+          </p>
+        </div>
+      </div>
+
+      {/* Interactive PIN Typer Workspace */}
+      {pinType !== 'none' && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="pin-workspace-box p-6 sm:p-8 rounded-xl bg-black/40 border border-white/10 flex flex-col items-center space-y-5"
+        >
+          <div className="text-center space-y-1">
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-200">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              <span>Set Your {pinType === '4_digit' ? '4-Digit' : '6-Digit'} Security PIN</span>
+            </div>
+            <p className="text-[11px] text-slate-400 font-light">
+              Type using your physical keyboard numbers or tap the dial pad below.
+            </p>
+          </div>
+
+          {/* PIN Visual Slots */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
+            {Array.from({ length: pinLength }).map((_, idx) => {
+              const digit = pinCode[idx];
+              const isFilled = digit !== undefined;
+              const isCurrent = idx === pinCode.length;
+
+              return (
+                <div
+                  key={idx}
+                  className={`w-12 h-16 sm:w-14 sm:h-18 rounded-xl border flex items-center justify-center text-xl sm:text-2xl font-bold font-mono transition-all duration-200 ${isFilled
+                    ? 'pin-slot-filled bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
+                    : isCurrent
+                      ? 'pin-slot-current bg-[#0D1528] border-amber-400 ring-2 ring-amber-400/50 animate-pulse text-amber-300'
+                      : 'pin-slot-unfilled bg-[#070C18] border-white/20 text-slate-500'
+                    }`}
+                >
+                  {isFilled ? (showPin ? digit : '●') : ''}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Visibility Toggle & Digit Counter */}
+          <div className="flex items-center justify-between w-full max-w-xs text-xs px-1">
+            <button
+              type="button"
+              onClick={() => setShowPin(!showPin)}
+              className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              {showPin ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
+              <span>{showPin ? 'Hide Digits' : 'Reveal PIN'}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 text-[11px]">
+              {pinCode.length === pinLength ? (
+                <span className="text-emerald-400 flex items-center gap-1 font-medium">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Ready ({pinCode.length}/{pinLength})</span>
+                </span>
+              ) : (
+                <span className="text-slate-400">
+                  {pinCode.length} of {pinLength} digits entered
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Interactive Numeric Dial Pad */}
+          <div className="w-full max-w-[280px] grid grid-cols-3 gap-2.5 pt-2">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => handleDialPadPress(num.toString())}
+                className="dialpad-btn h-13 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-lg font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+              >
+                {num}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleDialPadClear}
+              title="Clear All"
+              className="dialpad-action-btn h-13 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/20 border border-white/15 hover:border-red-400/40 text-xs font-medium text-slate-300 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDialPadPress('0')}
+              className="dialpad-btn h-13 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-lg font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
+            >
+              0
+            </button>
+            <button
+              type="button"
+              onClick={handleDialPadBackspace}
+              title="Backspace"
+              className="dialpad-action-btn h-13 rounded-xl bg-[#0D1528]/60 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+            >
+              <Delete className="w-4 h-4" />
+            </button>
+          </div>
+
+          {pinError && (
+            <p className="text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-lg">
+              {pinError}
+            </p>
+          )}
+        </motion.div>
+      )}
+
+      {/* PIN Security Don'ts Guidelines Box */}
+      <div className="pin-donts-box p-5 sm:p-6 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 font-bold text-xs shrink-0">
+            !
+          </div>
+          <h4 className="text-xs font-semibold text-amber-300 uppercase tracking-wider">
+            PIN Security Don'ts (Important Safety Guidelines)
+          </h4>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px] text-slate-300">
+          <div className="flex items-start gap-2.5 bg-black/30 p-3 rounded-lg border border-white/[0.06]">
+            <span className="text-red-400 font-bold shrink-0">✕</span>
+            <span><strong className="text-white font-medium">Don't use simple sequences:</strong> Avoid predictable codes like <code className="text-amber-300 bg-amber-950/40 px-1 py-0.5 rounded">1234</code>, <code className="text-amber-300 bg-amber-950/40 px-1 py-0.5 rounded">0000</code>, repeated digits, or birth dates.</span>
+          </div>
+
+          <div className="flex items-start gap-2.5 bg-black/30 p-3 rounded-lg border border-white/[0.06]">
+            <span className="text-red-400 font-bold shrink-0">✕</span>
+            <span><strong className="text-white font-medium">Don't share your PIN:</strong> Never send your passcode over chat or write it on desktop sticky notes.</span>
+          </div>
+
+          <div className="flex items-start gap-2.5 bg-black/30 p-3 rounded-lg border border-white/[0.06]">
+            <span className="text-red-400 font-bold shrink-0">✕</span>
+            <span><strong className="text-white font-medium">Don't forget your passcode:</strong> Passcodes use offline zero-knowledge local encryption. If lost, locked sessions cannot be reset.</span>
+          </div>
+
+          <div className="flex items-start gap-2.5 bg-black/30 p-3 rounded-lg border border-white/[0.06]">
+            <span className="text-red-400 font-bold shrink-0">✕</span>
+            <span><strong className="text-white font-medium">Don't reuse the same PIN:</strong> Use distinct passcodes for work, banking, and private social media profiles.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render Section 4: Complete App Preview of All & Final Taskbar Review (Dedicated Step 4)
+  const renderSectionStep4PreviewAll = () => {
+    const ActiveIconComponent = activePreset?.iconComponent;
+    const accentColor = isUsingCustomIcon ? '#3B82F6' : activePreset?.color || '#3B82F6';
+
+    return (
+      <div className="space-y-8 animate-in fade-in duration-300">
+        {/* Section Step 4 Editorial Banner */}
+        <div className="preview-header-banner app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="step4-tag flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-blue-400">
+              <Sparkle className="w-4 h-4 text-blue-400" />
+              <span>Step 4 • Final Review & Live Desktop Preview</span>
+            </div>
+            <h3 className="step4-heading text-lg sm:text-xl font-semibold text-white">
+              Complete Preview of All Configured App Parameters
+            </h3>
+            <p className="step4-subtext text-xs text-slate-300">
+              Inspect your live Windows window preview, taskbar simulator, isolated accounts, and security settings.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="step4-ready-badge text-xs font-medium px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>Ready to Launch</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Top Half: 2-Column Split of Live App Window Mockup + Windows 11 Taskbar Simulator */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left: Realistic Windows 11 App Window Mockup (lg:col-span-6) */}
+          <div className="lg:col-span-6 app-form-card p-6 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                </span>
+                <span className="preview-section-title text-xs font-semibold tracking-wider uppercase text-slate-200">
+                  Live Windows Desktop Mockup
+                </span>
+              </div>
+              <span className="mockup-frame-badge text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-slate-300">
+                Window Frame
+              </span>
+            </div>
+
+            {/* Mockup Frame */}
+            <div className="app-mockup-window rounded-xl bg-[#070C18] border border-white/15 shadow-2xl overflow-hidden flex flex-col">
+              {/* Window Title Bar */}
+              <div className="mockup-titlebar h-8 px-3.5 bg-[#0D1528] border-b border-white/10 flex items-center justify-between select-none">
+                <div className="flex items-center gap-2.5 truncate max-w-[240px]">
+                  <div className="w-4 h-4 rounded flex items-center justify-center shrink-0">
+                    {isUsingCustomIcon && customIconPreview ? (
+                      <img src={customIconPreview} alt="App" className="w-4 h-4 object-cover rounded-xs" />
+                    ) : ActiveIconComponent ? (
+                      <ActiveIconComponent className="w-4 h-4" />
+                    ) : (
+                      <Globe className="w-4 h-4 text-blue-400" />
+                    )}
+                  </div>
+                  <span className="mockup-titlebar-text text-xs text-slate-200 font-medium truncate">
+                    {appName || 'New Application'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="w-3 h-0.5 bg-slate-400 rounded-sm" />
+                  <span className="w-2.5 h-2.5 border border-slate-400 rounded-xs" />
+                  <span className="w-2.5 h-2.5 text-slate-400 flex items-center justify-center text-xs leading-none">✕</span>
+                </div>
+              </div>
+
+              {/* Window Content Canvas */}
+              <div className="mockup-canvas p-8 flex flex-col items-center justify-center text-center space-y-5 relative bg-gradient-to-b from-[#070C18] to-[#040812]">
+                {/* Glow Icon Aura */}
+                <div
+                  className="mockup-icon-box relative w-24 h-24 rounded-2xl flex items-center justify-center p-4 shadow-2xl transition-transform duration-300 hover:scale-105 border bg-[#090F1E]"
+                  style={{
+                    borderColor: accentColor,
+                    boxShadow: `0 0 40px -5px ${accentColor}44, 0 10px 25px -5px rgba(0,0,0,0.8)`,
+                  }}
+                >
+                  {isUsingCustomIcon && customIconPreview ? (
+                    <img src={customIconPreview} alt="App" className="w-full h-full object-cover rounded-xl" />
+                  ) : ActiveIconComponent ? (
+                    <ActiveIconComponent className="w-14 h-14" />
+                  ) : (
+                    <Globe className="w-14 h-14 text-blue-400" />
+                  )}
+
+                  {pinType !== 'none' && (
+                    <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center text-white shadow-md ring-2 ring-[#070C18]">
+                      <Lock className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+
+                {/* App Name & URL */}
+                <div className="space-y-1.5 w-full px-4">
+                  <h4 className="mockup-app-title text-lg font-semibold text-white truncate">
+                    {appName || 'Application Name'}
+                  </h4>
+                  <p className="mockup-app-url text-xs text-slate-400 font-mono truncate flex items-center justify-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="truncate">{appUrl || 'https://...'}</span>
+                  </p>
+                </div>
+
+                {/* Spec Badges */}
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                  <span className={`mockup-badge-engine text-[11px] px-3 py-1 rounded-full font-medium border ${launchMode === 'standalone_app'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                    }`}>
+                    {launchMode === 'standalone_app' ? 'Standalone WebView2' : `System Browser (${browserPreference})`}
+                  </span>
+
+                  <span className="mockup-badge-accounts text-[11px] px-3 py-1 rounded-full font-medium border bg-white/5 text-slate-300 border-white/10">
+                    {launchMode === 'standalone_app' ? '1 Account (Auto-Saved)' : `${profiles.length} Profiles`}
+                  </span>
+
+                  {pinType !== 'none' ? (
+                    <span className="mockup-badge-security text-[11px] px-3 py-1 rounded-full font-medium border bg-amber-500/15 text-amber-300 border-amber-500/30 flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>{pinType === '4_digit' ? '4-Digit PIN' : '6-Digit PIN'}</span>
+                    </span>
+                  ) : (
+                    <span className="mockup-badge-unprotected text-[11px] px-3 py-1 rounded-full font-medium border bg-slate-500/10 text-slate-400 border-white/10">
+                      No PIN Lock
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Windows 11 Taskbar Dock Simulator & Taskbar Pinning Option (lg:col-span-6) */}
+          <div className="lg:col-span-6 space-y-6">
+            {/* Taskbar Simulator Box */}
+            <div className="app-form-card p-6 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2">
+                  <Monitor className="w-4 h-4 text-blue-400" />
+                  <span className="preview-section-title text-xs font-semibold tracking-wider uppercase text-slate-200">
+                    Windows 11 Taskbar Simulator
+                  </span>
+                </div>
+                <span className={`taskbar-status-badge font-mono text-xs font-semibold px-2.5 py-0.5 rounded-full ${pinToTaskbar ? 'pinned bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'studio-only bg-white/10 text-slate-400'}`}>
+                  {pinToTaskbar ? 'Pinned to Taskbar' : 'Studio Only'}
+                </span>
+              </div>
+
+              {/* Taskbar Bar Strip */}
+              <div className="taskbar-strip h-14 rounded-xl bg-[#0E1528]/95 border border-white/15 flex items-center justify-center gap-3.5 px-4 shadow-inner">
+                {/* Windows Start Button */}
+                <div className="w-7 h-7 rounded flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer">
+                  <div className="grid grid-cols-2 gap-0.5 w-4 h-4">
+                    <div className="bg-[#0078D4] rounded-xs"></div>
+                    <div className="bg-[#0078D4] rounded-xs"></div>
+                    <div className="bg-[#0078D4] rounded-xs"></div>
+                    <div className="bg-[#0078D4] rounded-xs"></div>
+                  </div>
+                </div>
+
+                {/* Windows Search Icon */}
+                <div className="w-7 h-7 rounded flex items-center justify-center opacity-60">
+                  <Search className="w-4 h-4 text-slate-300" />
+                </div>
+
+                {/* Windows Edge Icon */}
+                <div className="w-7 h-7 rounded flex items-center justify-center opacity-60">
+                  <div className="w-4 h-4 rounded-full bg-gradient-to-tr from-teal-500 to-blue-500" />
+                </div>
+
+                {/* Taskapp Studio Pinned Item */}
+                {pinToTaskbar ? (
+                  <div
+                    className="pinned-app-item relative group p-2 rounded-lg bg-blue-500/20 border border-blue-400/40 shadow-md flex items-center justify-center cursor-pointer"
+                    title={`Pinned to Taskbar: ${appName}`}
+                  >
+                    <div className="w-6 h-6 flex items-center justify-center">
+                      {isUsingCustomIcon && customIconPreview ? (
+                        <img src={customIconPreview} alt="App" className="w-5 h-5 object-cover rounded-xs" />
+                      ) : ActiveIconComponent ? (
+                        <ActiveIconComponent className="w-5 h-5" />
+                      ) : (
+                        <Globe className="w-5 h-5 text-blue-400" />
+                      )}
+                    </div>
+                    {/* Active Running Indicator */}
+                    <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-3 h-0.5 bg-blue-400 rounded-full" />
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-slate-500 italic px-2">
+                    (Taskbar shortcut not generated)
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Taskbar Shortcut Configuration Card */}
+            <div className="app-form-card p-6 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl space-y-4">
+              <h4 className="preview-section-title text-xs font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+                <Pin className="w-4 h-4 text-blue-400" />
+                <span>Taskbar Shortcut (.lnk) Generator</span>
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div
+                  onClick={() => setPinToTaskbar(true)}
+                  className={`taskbar-shortcut-card p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
+                    ? 'selected bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10 ring-1 ring-blue-400'
+                    : 'unselected bg-[#070C18]/80 border-white/15 hover:border-white/30'
+                    }`}
+                >
+                  <Radio className={`w-4 h-4 mt-0.5 ${pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`} />
+                  <div>
+                    <h5 className="shortcut-title text-xs font-semibold text-white">Yes, Pin to Taskbar</h5>
+                    <p className="shortcut-desc text-[10px] text-slate-300 mt-0.5">
+                      Creates <code className="shortcut-code text-blue-300">{appName || 'App'}.lnk</code> on Desktop.
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setPinToTaskbar(false)}
+                  className={`taskbar-shortcut-card p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
+                    ? 'selected bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10 ring-1 ring-blue-400'
+                    : 'unselected bg-[#070C18]/80 border-white/15 hover:border-white/30'
+                    }`}
+                >
+                  <Radio className={`w-4 h-4 mt-0.5 ${!pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`} />
+                  <div>
+                    <h5 className="shortcut-title text-xs font-semibold text-white">No, Studio Only</h5>
+                    <p className="shortcut-desc text-[10px] text-slate-300 mt-0.5">
+                      Save inside Taskapp Studio dashboard.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Half: Complete 360° Configuration Breakdown Matrix */}
+        <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+            <h4 className="preview-section-title text-xs font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>Complete Specification Breakdown of All Settings</span>
+            </h4>
+            <span className="spec-validated-badge text-[10px] text-slate-400 font-mono">
+              All 4 Steps Validated
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            {/* Identity Card */}
+            <div className="spec-matrix-card p-4 rounded-xl bg-[#070C18] border border-white/10 space-y-2">
+              <div className="spec-card-label flex items-center justify-between text-slate-400 text-[10px] uppercase tracking-wider">
+                <span>1. App Identity</span>
+                <Globe className="w-3.5 h-3.5 text-blue-400" />
+              </div>
+              <div className="space-y-1">
+                <p className="spec-card-value font-semibold text-white text-sm truncate">{appName || 'Untitled'}</p>
+                <p className="spec-card-detail text-[11px] text-slate-400 font-mono truncate">{appUrl || 'None'}</p>
+              </div>
+              <span className="spec-pill pill-blue text-[10px] font-mono text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded block text-center">
+                {isUsingCustomIcon ? 'Custom Icon Upload' : `Preset: ${activePreset?.name || 'Gmail'}`}
+              </span>
+            </div>
+
+            {/* Launch Engine Card */}
+            <div className="spec-matrix-card p-4 rounded-xl bg-[#070C18] border border-white/10 space-y-2">
+              <div className="spec-card-label flex items-center justify-between text-slate-400 text-[10px] uppercase tracking-wider">
+                <span>2. Launch Engine</span>
+                <Layers className="w-3.5 h-3.5 text-emerald-400" />
+              </div>
+              <div className="space-y-1">
+                <p className="spec-card-value font-semibold text-emerald-400 text-sm truncate">
+                  {launchMode === 'standalone_app' ? 'Standalone WebView2' : 'System Browser'}
+                </p>
+                <p className="spec-card-detail text-[11px] text-slate-400 truncate">
+                  {launchMode === 'standalone_app' ? 'Persistent 1-Account Auto Login' : `Routing: ${browserPreference}`}
+                </p>
+              </div>
+              <span className="spec-pill pill-emerald text-[10px] font-mono text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded block text-center">
+                {launchMode === 'standalone_app' ? 'Zero Browser Clutter' : 'Google Sandbox'}
+              </span>
+            </div>
+
+            {/* Account Profiles Card */}
+            <div className="spec-matrix-card p-4 rounded-xl bg-[#070C18] border border-white/10 space-y-2">
+              <div className="spec-card-label flex items-center justify-between text-slate-400 text-[10px] uppercase tracking-wider">
+                <span>Accounts & Policy</span>
+                <Radio className="w-3.5 h-3.5 text-sky-400" />
+              </div>
+              <div className="space-y-1">
+                <p className="spec-card-value font-semibold text-white text-sm">
+                  {launchMode === 'standalone_app' ? '1 Account' : `${profiles.length} Account Profiles`}
+                </p>
+                <p className="spec-card-detail text-[11px] text-slate-400 truncate">
+                  {launchMode === 'standalone_app' ? 'Single Persistent' : launchPolicy === 'ask_every_time' ? 'Account Picker Popup' : 'Auto Launch Specific'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
+                {profiles.map((p) => (
+                  <span
+                    key={p.id}
+                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
+                    style={{ backgroundColor: p.color }}
+                    title={p.label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Security Lock Card */}
+            <div className="spec-matrix-card p-4 rounded-xl bg-[#070C18] border border-white/10 space-y-2">
+              <div className="spec-card-label flex items-center justify-between text-slate-400 text-[10px] uppercase tracking-wider">
+                <span>3. Security PIN</span>
+                <Lock className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <div className="space-y-1">
+                <p className="spec-card-value font-semibold text-amber-300 text-sm truncate">
+                  {pinType === 'none' ? 'No Passcode' : `${pinType === '4_digit' ? '4-Digit' : '6-Digit'} Hardware PIN`}
+                </p>
+                <p className="spec-card-detail text-[11px] text-slate-400 truncate">
+                  {pinType === 'none' ? 'Instant Launch' : 'Protected on Taskbar Launch'}
+                </p>
+              </div>
+              <span className={`spec-pill text-[10px] font-mono px-2 py-0.5 rounded block text-center ${pinType !== 'none' ? 'pill-amber bg-amber-500/15 text-amber-300' : 'pill-slate bg-slate-500/10 text-slate-400'}`}>
+                {pinType !== 'none' ? 'PIN Active' : 'Unprotected'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="app-page-root relative w-full min-h-screen bg-[#050811] text-[#F5F3ED] flex flex-col justify-between overflow-x-hidden select-none">
       {/* 3D Realistic Fluid Wave Image Layer */}
@@ -427,7 +1698,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
         <div className="page-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/92 via-[#050811]/88 to-[#03060E]/95 pointer-events-none" />
       </div>
 
-      {/* --- Top Navigation Bar --- */}
+      {/* --- Top Navigation Bar (Full-Screen Max-7xl Width) --- */}
       <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
@@ -439,9 +1710,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
         </button>
 
         <div className="absolute left-1/2 -translate-x-1/2">
-          <h1 className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] font-normal cursor-default">
+          <button
+            type="button"
+            onClick={onBack}
+            className="font-serif-luxury text-2xl tracking-tight text-[#F7F5EE] hover:opacity-80 transition-opacity font-normal cursor-pointer"
+            title="Navigate to Home Studio"
+          >
             Taskapp
-          </h1>
+          </button>
         </div>
 
         <div className="flex items-center gap-3">
@@ -453,1018 +1729,169 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
         </div>
       </header>
 
-      {/* --- Main Content Area --- */}
-      <main className="relative z-20 w-full max-w-5xl mx-auto px-4 sm:px-8 py-8 flex-1 flex flex-col space-y-10">
+      {/* --- Main Content Area (Full-Screen Max-7xl Width) --- */}
+      <main className="relative z-20 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-6 flex-1 flex flex-col space-y-8">
         {/* Section Editorial Title */}
-        <div className="flex flex-col space-y-2">
-          <span className="text-[11px] font-medium tracking-[0.25em] text-blue-400 uppercase">
-            New Web Application
-          </span>
-          <h2 className="font-serif-luxury text-3xl sm:text-5xl text-[#F7F5EE] font-normal tracking-tight">
-            Configure Your Desktop App
-          </h2>
-          <p className="font-editorial-italic text-lg sm:text-xl text-slate-300 font-light">
-            select from 35+ animated brand icons or upload custom, enter your link, and configure accounts
-          </p>
-        </div>
-
-        {/* --- Form Container --- */}
-        <div className="flex flex-col space-y-8">
-          {/* CARD 1: App Identity & Web Link */}
-          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
-            <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-              <Globe className="w-4 h-4 text-blue-400" />
-              <span>1. App Identity & Web Link</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {/* App Name */}
-              <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-300 tracking-wide">
-                  Application Name
-                </label>
-                <input
-                  type="text"
-                  value={appName}
-                  onChange={(e) => setAppName(e.target.value)}
-                  placeholder="e.g. Gmail, Figma, Claude, WhatsApp"
-                  className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all"
-                />
-              </div>
-
-              {/* Target Web URL */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-slate-300 tracking-wide">
-                    Target Web URL
-                  </label>
-                  {testNotice ? (
-                    <span className="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 animate-pulse">
-                      <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
-                      <span>{testNotice}</span>
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-400">Opens in isolated WebView2</span>
-                  )}
-                </div>
-
-                <div className="relative flex items-center">
-                  <input
-                    type="url"
-                    value={appUrl}
-                    onChange={(e) => setAppUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="app-form-input w-full px-4 py-3 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] focus:ring-1 focus:ring-blue-400 shadow-inner transition-all pr-44 font-mono text-xs"
-                  />
-
-                  {/* Interactive Incognito Test Button */}
-                  <button
-                    type="button"
-                    onClick={handleTestUrlIncognito}
-                    disabled={isTestingUrl || !appUrl.trim()}
-                    title="Launch this URL in Microsoft Edge InPrivate or Chrome Incognito"
-                    className="absolute right-2 px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 hover:text-white flex items-center gap-1.5 text-xs font-medium tracking-wide transition-all duration-200 cursor-pointer shadow-sm group active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Shield className="w-3.5 h-3.5 text-indigo-400 group-hover:scale-110 transition-transform" />
-                    <span>Test in Incognito</span>
-                    <ExternalLink className="w-3.5 h-3.5 text-indigo-300/80 group-hover:text-white group-hover:translate-x-0.5 transition-all" />
-                  </button>
-                </div>
-              </div>
-            </div>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-white/[0.08]">
+          <div className="flex flex-col space-y-1.5">
+            <span className="text-[11px] font-medium tracking-[0.25em] text-blue-400 uppercase">
+              New Web Application Studio
+            </span>
+            <h2 className="font-serif-luxury text-3xl sm:text-5xl text-[#F7F5EE] font-normal tracking-tight">
+              Configure Your Desktop App
+            </h2>
+            <p className="font-editorial-italic text-base sm:text-xl text-slate-300 font-light">
+              4-Step creation studio with multi-account isolation, PIN security lock, and taskbar live preview.
+            </p>
           </div>
 
-          {/* CARD 2: 35+ Animated Brand Icons + Custom Icon Upload (Pinterest-Inspired Luxury Grid) */}
-          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span>2. Select App Icon or Upload Custom (35+ Brand Icons)</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Choose an authentic brand vector icon or upload your personal desktop icon.
-                </p>
-              </div>
+          <div className="text-xs font-mono text-slate-400 px-3 py-1 rounded-full bg-white/5 border border-white/10 self-start sm:self-auto">
+            Step {currentStep} of 4
+          </div>
+        </div>
 
-              {/* Search Bar */}
-              <div className="relative w-full lg:w-72">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 35+ apps (e.g. Figma, Claude)..."
-                  className="app-form-input w-full pl-9 pr-8 py-2.5 rounded-xl bg-[#070C18] border border-white/15 text-white placeholder-slate-400 text-xs focus:outline-none focus:border-blue-400 focus:bg-[#0B1326] transition-all"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
+        {/* --- Top Stepper Progress Navigation Tabs (Pure 4-Step Flow) --- */}
+        <nav aria-label="Creation Steps" className="stepper-nav-bar w-full flex flex-col space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {STEPS.map((step) => {
+              const isCurrent = currentStep === step.id;
+              const isPassed = currentStep > step.id;
+              const StepIcon = step.icon;
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" />
-              {CATEGORIES.map((cat) => {
-                const count =
-                  cat === 'All'
-                    ? COMPREHENSIVE_PRESET_APPS.length
-                    : COMPREHENSIVE_PRESET_APPS.filter((p) => p.category === cat).length;
-                const isActive = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium tracking-wide transition-all duration-200 flex items-center gap-1.5 cursor-pointer ${isActive
-                      ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40 shadow-sm'
-                      : 'bg-[#070C18] text-slate-300 hover:text-white hover:bg-[#0D1528] border border-white/10'
-                      }`}
-                  >
-                    <span>{cat}</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-blue-400/30 text-white font-mono' : 'bg-white/10 text-slate-400'
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => setCurrentStep(step.id)}
+                  className={`step-tab-btn p-3.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 ${isCurrent
+                    ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/20 ring-1 ring-blue-400'
+                    : isPassed
+                      ? 'bg-[#090F1E]/90 border-emerald-500/30 hover:border-emerald-500/60'
+                      : 'bg-[#090F1E]/50 border-white/10 hover:border-white/20 opacity-70 hover:opacity-100'
+                    }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-semibold ${isCurrent
+                        ? 'bg-blue-500 text-white shadow-md'
+                        : isPassed
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-white/10 text-slate-400'
                         }`}
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      {isPassed ? <Check className="w-4 h-4 stroke-[3]" /> : step.id}
+                    </div>
 
-            {/* Icons Grid: User Custom Upload + 35 Authentic Brand SVG Icons */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 max-h-[480px] overflow-y-auto pr-1 no-scrollbar pt-1">
-              {/* Tile 0: Custom Icon Upload */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className={`custom-icon-tile relative p-3.5 rounded-2xl border border-dashed transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-center gap-2 text-center cursor-pointer min-h-[110px] ${isUsingCustomIcon
-                  ? 'bg-blue-600/15 border-blue-400 shadow-lg shadow-blue-500/20 ring-1 ring-blue-400'
-                  : 'bg-[#070C18]/90 border-white/20 hover:border-blue-400/60 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-
-                {customIconPreview ? (
-                  <div className="w-12 h-12 rounded-xl overflow-hidden border border-blue-400/50 shadow-md">
-                    <img src={customIconPreview} alt="Custom" className="w-full h-full object-cover" />
+                    <div className="min-w-0">
+                      <span className={`block text-xs font-semibold truncate ${isCurrent ? 'text-white' : 'text-slate-300'}`}>
+                        {step.title}
+                      </span>
+                      <span className="block text-[10px] text-slate-400 truncate">
+                        {step.subtitle}
+                      </span>
+                    </div>
                   </div>
+
+                  <StepIcon className={`w-4 h-4 shrink-0 hidden sm:block ${isCurrent ? 'text-blue-400' : 'text-slate-500'}`} />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Stepper Progress Bar (4 Equal Segments) */}
+          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <motion.div
+              className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-emerald-400 rounded-full"
+              initial={false}
+              animate={{ width: `${(currentStep / 4) * 100}%` }}
+              transition={{ duration: 0.3 }}
+            />
+          </div>
+        </nav>
+
+        {/* --- Main Configuration Area (Full-Screen 4-Step Studio) --- */}
+        <div className="w-full flex flex-col space-y-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStep}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-6"
+            >
+              {/* Step 1: Identity & Icons */}
+              {currentStep === 1 && renderSectionIdentity()}
+
+              {/* Step 2: Engine & Profiles */}
+              {currentStep === 2 && renderSectionEngine()}
+
+              {/* Step 3: Security & PIN */}
+              {currentStep === 3 && renderSectionSecurity()}
+
+              {/* Step 4: Complete App Preview of All & Final Taskbar Review */}
+              {currentStep === 4 && renderSectionStep4PreviewAll()}
+
+              {/* Wizard Step Navigation Bottom Controls */}
+              <div className="step-nav-footer flex items-center justify-between pt-6 border-t border-white/[0.08]">
+                {currentStep > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))}
+                    className="btn-step-prev inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/15 hover:border-white/30 text-slate-300 hover:text-white text-xs font-medium tracking-wide transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Previous Step</span>
+                  </button>
                 ) : (
-                  <div className="w-12 h-12 rounded-xl bg-white/[0.04] group-hover:bg-blue-500/20 border border-white/10 group-hover:border-blue-400/40 flex items-center justify-center text-slate-400 group-hover:text-blue-300 transition-colors">
-                    <Upload className="w-5 h-5" />
-                  </div>
-                )}
-
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-medium text-blue-300 truncate max-w-full">
-                    {customIconPreview ? 'Custom Icon' : 'Upload Icon'}
-                  </span>
-                  <span className="text-[10px] text-slate-500 mt-0.5">PNG, SVG, ICO</span>
-                </div>
-
-                {isUsingCustomIcon && (
-                  <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-white shadow-md ring-2 ring-[#050811]">
-                    <Check className="w-3 h-3 stroke-[3]" />
-                  </span>
-                )}
-              </div>
-
-              {/* 35+ Authentic Brand SVG Icons (CSS transition for instant response) */}
-              {filteredPresets.map((preset) => {
-                const isSelected = selectedPresetId === preset.id && !isUsingCustomIcon;
-                const IconComponent = preset.iconComponent;
-
-                return (
                   <button
-                    key={preset.id}
                     type="button"
-                    onClick={() => handleSelectPreset(preset)}
-                    className={`preset-item-card relative p-3.5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:scale-[1.03] active:scale-[0.98] flex flex-col items-center justify-between text-center cursor-pointer min-h-[110px] group overflow-hidden ${isSelected
-                        ? 'border-blue-500 bg-blue-500/15 shadow-lg'
-                        : 'border-white/10 bg-[#070C18]/85 hover:border-white/25'
-                      }`}
-                    style={
-                      isSelected
-                        ? {
-                          borderColor: preset.color,
-                          backgroundColor: `${preset.color}15`,
-                          boxShadow: `0 0 24px -2px ${preset.color}55, 0 8px 16px -4px rgba(0,0,0,0.6)`,
-                        }
-                        : undefined
-                    }
+                    onClick={onBack}
+                    className="btn-cancel-action px-6 py-3 rounded-xl border border-white/10 hover:border-white/20 text-slate-400 hover:text-white text-xs font-medium tracking-wider transition-colors cursor-pointer"
                   >
-                    {/* Background glow sheen */}
-                    <div
-                      className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
-                      style={{
-                        background: `radial-gradient(circle at 50% 0%, ${preset.color}20 0%, transparent 75%)`,
-                      }}
-                    />
+                    Cancel
+                  </button>
+                )}
 
-                    {/* Vector Brand Logo Container */}
-                    <div
-                      className={`preset-icon-container w-12 h-12 rounded-xl flex items-center justify-center p-2.5 transition-transform duration-200 group-hover:scale-105 shadow-lg relative z-10 border bg-[#070C18] ${isSelected ? '' : 'border-white/15'
-                        }`}
-                      style={
-                        isSelected
-                          ? {
-                            borderColor: preset.color,
-                          }
-                          : undefined
+                {currentStep < 4 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError(null);
+                      if (currentStep === 1 && (!appName.trim() || !appUrl.trim())) {
+                        setFormError('Please enter both application name and target URL before continuing.');
+                        return;
                       }
-                    >
-                      <IconComponent className="w-7 h-7" />
-                    </div>
-
-                    {/* Label & Category */}
-                    <div className="flex flex-col items-center relative z-10 w-full mt-2">
-                      <span className="text-xs font-medium text-slate-100 group-hover:text-white truncate max-w-full">
-                        {preset.name}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-mono tracking-tight mt-0.5 truncate max-w-full">
-                        {preset.category}
-                      </span>
-                    </div>
-
-                    {/* Active Selected Checkmark */}
-                    {isSelected && (
-                      <span
-                        className="absolute -top-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-md ring-2 ring-[#050811] z-20"
-                        style={{ backgroundColor: preset.color }}
-                      >
-                        <Check className="w-3 h-3 stroke-[3]" />
-                      </span>
-                    )}
+                      if (currentStep === 3 && pinType !== 'none' && pinCode.length !== pinLength) {
+                        setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
+                        return;
+                      }
+                      setCurrentStep((prev) => Math.min(4, prev + 1));
+                    }}
+                    className="btn-step-next inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold tracking-wider transition-all shadow-md shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  >
+                    <span>Continue to {STEPS[currentStep].title}</span>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                );
-              })}
-            </div>
-
-            {filteredPresets.length === 0 && (
-              <div className="py-8 text-center text-slate-400 text-xs">
-                No apps found matching "{searchQuery}". You can upload a custom icon above or enter any custom URL.
-              </div>
-            )}
-          </div>
-
-          {/* CARD 3: Launch Option Selection (Option 1 vs Option 2) */}
-          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-emerald-400" />
-                  <span>3. Choose Launch Engine (Option 1 vs Option 2)</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Select whether to open in Chrome/Edge or in Taskapp's standalone browser shell with persistent login.
-                </p>
-              </div>
-            </div>
-
-            {/* Launch Mode Selection: Option 1 vs Option 2 */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Option 1: Open in Google Chrome / Microsoft Edge */}
-              <div
-                onClick={() => setLaunchMode('system_browser')}
-                className={`launch-mode-card p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'system_browser'
-                  ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Radio
-                      className={`w-4 h-4 ${launchMode === 'system_browser' ? 'text-blue-400' : 'text-slate-500'
-                        }`}
-                    />
-                    <h4 className="text-sm font-medium text-white flex items-center gap-2">
-                      <span>Option 1: Open in Chrome / Edge</span>
-                    </h4>
-                  </div>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/10 border border-white/15 text-slate-200">
-                    System Browser
-                  </span>
-                </div>
-
-                <div className="google-trust-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium self-start">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Safe & Secure • Trusted by Google</span>
-                </div>
-
-                <p className="text-xs text-slate-200 leading-relaxed font-normal">
-                  Opens this app in your regular <span className="text-white font-medium">Google Chrome</span> or <span className="text-white font-medium">Microsoft Edge</span> browser with official Google OAuth sandboxing and zero credential leakage.
-                </p>
-
-                <div className="pt-2 border-t border-white/[0.08] text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
-                    <span>Uses your default browser tabs, bookmarks, and regular profiles.</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                    {(['ask_every_time', 'chrome', 'edge'] as const).map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBrowserPreference(b);
-                        }}
-                        className={`browser-pref-pill px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${browserPreference === b
-                            ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40'
-                            : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
-                          }`}
-                      >
-                        {b === 'ask_every_time' ? 'Ask Every Time' : b === 'chrome' ? 'Chrome' : 'Edge'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Option 2: Open in Taskapp Standalone Browser Shell */}
-              <div
-                onClick={() => setLaunchMode('standalone_app')}
-                className={`launch-mode-card p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 relative overflow-hidden ${launchMode === 'standalone_app'
-                  ? 'bg-emerald-600/15 border-emerald-400 shadow-xl shadow-emerald-500/15 ring-1 ring-emerald-400'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Radio
-                      className={`w-4 h-4 ${launchMode === 'standalone_app' ? 'text-emerald-400' : 'text-slate-500'
-                        }`}
-                    />
-                    <h4 className="text-sm font-medium text-white flex items-center gap-2">
-                      <span>Option 2: Open in Taskapp Browser</span>
-                    </h4>
-                  </div>
-                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-semibold">
-                    Recommended
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed font-light">
-                  Launches as a pure standalone desktop app with zero browser tab or address bar clutter.
-                </p>
-
-                {/* Important notice requested by the user */}
-                <div className="launch-notice-box p-3 rounded-xl bg-black/40 border border-emerald-400/25 space-y-1.5 text-[11px]">
-                  <div className="flex items-center gap-1.5 text-emerald-300 font-medium">
-                    <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
-                    <span>Single-Account Persistent Login:</span>
-                  </div>
-                  <p className="text-slate-300 leading-relaxed font-light">
-                    • For new users, log in to <span className="text-white font-medium">1 account</span> during first launch.<br />
-                    • Once logged in, every time you open this app in the future, it directly opens that <span className="text-white font-medium">same logged-in account/mail</span> automatically without asking you to sign in again!
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Conditional Account Configuration:
-                Option 1 (Chrome / Edge): Multi-Account setup enabled with "+ Add Account" & Account Picker Policy
-                Option 2 (Standalone Taskapp): Single account with persistent login (no manual "+ Add Account" needed)
-            */}
-            {launchMode === 'system_browser' ? (
-              <div className="space-y-6 pt-2 border-t border-white/[0.08]">
-                {/* Safe & Secure • Trusted by Google Notice Box */}
-                <div className="google-security-callout p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3.5 shadow-sm">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                    <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h5 className="text-xs font-semibold text-emerald-300">
-                        Safe & Secure • Official Google & Microsoft Browser Engine
-                      </h5>
-                      <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 font-semibold">
-                        Zero Interception
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                      Option 1 opens directly in your installed <strong className="text-white font-medium">Google Chrome</strong> or <strong className="text-white font-medium">Microsoft Edge</strong> browser. All passwords, 2-Step Verification, and OAuth cookies remain strictly in your browser's encrypted profile—Taskapp never reads, intercepts, or transmits your credentials.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Section Header with top-right + Add Account button matching original layout */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
-                  <div>
-                    <h4 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-emerald-400" />
-                      <span>3. Multi-Account Profiles & Launch Policy</span>
-                    </h4>
-                    <p className="text-xs text-slate-300 mt-1">
-                      Specify which email accounts to isolate, or prompt the Account Picker popup every time.
-                    </p>
-                  </div>
-
+                ) : (
                   <button
                     type="button"
-                    onClick={handleAddProfile}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-300 hover:text-white text-xs font-medium transition-all duration-200 cursor-pointer self-start sm:self-auto shadow-sm"
+                    onClick={handleSaveApp}
+                    className="inline-flex items-center gap-2.5 px-9 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-blue-500 hover:from-blue-500 hover:to-sky-400 text-white text-xs font-semibold tracking-wider uppercase transition-all duration-300 shadow-xl shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Account</span>
+                    {pinToTaskbar ? <Pin className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                    <span>{pinToTaskbar ? 'Create & Pin to Taskbar' : 'Create & Save to Studio'}</span>
                   </button>
-                </div>
-
-                {/* Launch Policy Options: Ask Every Time vs Always Launch Specific Account */}
-                <div className="space-y-3">
-                  <label className="block text-xs font-medium text-slate-300 tracking-wide flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                    <span>When clicking the taskbar shortcut:</span>
-                  </label>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {/* Option A: Ask Every Time (Account Picker Popup) */}
-                    <div
-                      onClick={() => setLaunchPolicy('ask_every_time')}
-                      className={`launch-policy-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${launchPolicy === 'ask_every_time'
-                          ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/15 ring-1 ring-blue-400/80'
-                          : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                        }`}
-                    >
-                      <Radio
-                        className={`w-4 h-4 mt-0.5 shrink-0 ${launchPolicy === 'ask_every_time' ? 'text-blue-400' : 'text-slate-500'
-                          }`}
-                      />
-                      <div className="space-y-1">
-                        <h5 className="text-xs font-semibold text-white flex items-center gap-2">
-                          <span>Ask Every Time (Account Picker)</span>
-                          <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-blue-500/25 text-blue-300 border border-blue-400/30 font-mono font-semibold">
-                            Recommended
-                          </span>
-                        </h5>
-                        <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                          Pops up the compact frameless account selector right above the taskbar so you can pick which account to open.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Option B: Always Launch Specific Account */}
-                    <div
-                      onClick={() => setLaunchPolicy('always_launch_specific')}
-                      className={`launch-policy-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3.5 ${launchPolicy === 'always_launch_specific'
-                          ? 'bg-blue-600/20 border-blue-400 shadow-md shadow-blue-500/15 ring-1 ring-blue-400/80'
-                          : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                        }`}
-                    >
-                      <Radio
-                        className={`w-4 h-4 mt-0.5 shrink-0 ${launchPolicy === 'always_launch_specific' ? 'text-blue-400' : 'text-slate-500'
-                          }`}
-                      />
-                      <div className="space-y-1">
-                        <h5 className="text-xs font-semibold text-white">
-                          <span>Always Launch Specific Account</span>
-                        </h5>
-                        <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                          Immediately opens the selected primary account window directly without showing the picker popup.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Primary Default Profile Selector when Always Launch Specific Account is chosen */}
-                  {launchPolicy === 'always_launch_specific' && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-400/30 space-y-2.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-blue-200">
-                          Select Primary Account to Launch Automatically:
-                        </span>
-                        <span className="text-[10px] text-slate-400">Direct launch target</span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {profiles.map((p) => {
-                          const isPrimary = selectedDefaultProfId === p.id;
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => setSelectedDefaultProfId(p.id)}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 border transition-all cursor-pointer ${isPrimary
-                                  ? 'bg-blue-600/30 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
-                                  : 'bg-black/30 border-white/10 text-slate-300 hover:text-white'
-                                }`}
-                            >
-                              <span
-                                className="w-2.5 h-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: p.color }}
-                              />
-                              <span className="truncate max-w-[200px]">{p.label}</span>
-                              {isPrimary && <Check className="w-3.5 h-3.5 text-blue-300 stroke-[3]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-
-                {/* Target Browser Selection for Option 1 */}
-                <div className="browser-routing-box p-4 rounded-xl bg-blue-500/10 border border-blue-400/25 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Target Browser Selection</span>
-                    </span>
-                    <span className="text-[10px] text-blue-300 font-mono bg-blue-500/20 px-2 py-0.5 rounded border border-blue-400/30">
-                      Multi-Account Routing
-                    </span>
-                  </div>
-
-                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                    Choose which browser to open your accounts in, or select <span className="text-white font-medium">Ask Every Time</span> to pick between Chrome and Edge on each launch:
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setBrowserPreference('chrome')}
-                      className={`browser-pref-btn p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'chrome'
-                          ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
-                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
-                        <span className="text-xs font-medium">Google Chrome</span>
-                      </div>
-                      {browserPreference === 'chrome' && <Check className="w-3.5 h-3.5 text-blue-300" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setBrowserPreference('edge')}
-                      className={`browser-pref-btn p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'edge'
-                          ? 'bg-blue-600/25 border-blue-400 text-white shadow-sm ring-1 ring-blue-400'
-                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-teal-400 shrink-0" />
-                        <span className="text-xs font-medium">Microsoft Edge</span>
-                      </div>
-                      {browserPreference === 'edge' && <Check className="w-3.5 h-3.5 text-blue-300" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setBrowserPreference('ask_every_time')}
-                      className={`browser-pref-btn p-2.5 rounded-lg border text-left flex items-center justify-between transition-all cursor-pointer ${browserPreference === 'ask_every_time'
-                          ? 'bg-emerald-600/25 border-emerald-400 text-white shadow-sm ring-1 ring-emerald-400'
-                          : 'bg-[#070C18] border-white/10 text-slate-300 hover:text-white hover:bg-white/[0.04]'
-                        }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                        <span className="text-xs font-medium">Ask Every Time</span>
-                      </div>
-                      {browserPreference === 'ask_every_time' && <Check className="w-3.5 h-3.5 text-emerald-300" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Configured Account Profiles Header */}
-                <div className="flex items-center justify-between pt-1">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-300 tracking-wide">
-                      Configured Account Profiles ({profiles.length})
-                    </label>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Configure individual email and account sessions for Chrome or Edge.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddProfile}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Account</span>
-                  </button>
-                </div>
-
-                {/* Configured Account Profiles List matching Image 3 and Image 4 */}
-                <div className="space-y-3">
-                  <AnimatePresence>
-                    {profiles.map((prof, index) => (
-                      <motion.div
-                        key={prof.id}
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="profile-config-row p-3.5 sm:p-4 rounded-xl bg-[#070C18]/90 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
-                      >
-                        {/* Left: Account label text input */}
-                        <div className="flex items-center gap-3 flex-1">
-                          <div className="flex-1">
-                            <input
-                              type="text"
-                              value={prof.label}
-                              onChange={(e) => handleUpdateProfile(prof.id, { label: e.target.value })}
-                              placeholder={`e.g. Account ${index + 1} / username@gmail.com`}
-                              className="app-form-input w-full px-3 py-1.5 rounded-lg bg-[#050811] border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-400"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Right: Color badge picker + Delete (Image 4) */}
-                        <div className="flex items-center gap-3 self-end sm:self-auto">
-                          <div className="color-picker-box flex items-center gap-1.5 bg-black/40 px-2 py-1 rounded-lg border border-white/10">
-                            {PROFILE_COLOR_PALETTE.map((c) => (
-                              <button
-                                key={c.hex}
-                                type="button"
-                                onClick={() => handleUpdateProfile(prof.id, { color: c.hex })}
-                                title={c.name}
-                                className={`w-4 h-4 rounded-full transition-transform cursor-pointer ${prof.color === c.hex
-                                  ? 'scale-125 ring-2 ring-white/60'
-                                  : 'hover:scale-110 opacity-70'
-                                  }`}
-                                style={{ backgroundColor: c.hex }}
-                              />
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProfile(prof.id)}
-                            disabled={profiles.length <= 1}
-                            className="p-1.5 rounded-md text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                            title="Delete account"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </div>
-              </div>
-            ) : (
-              <div className="launch-notice-box p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3.5">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                </div>
-                <div className="space-y-1">
-                  <h5 className="text-xs font-semibold text-emerald-300">
-                    Single Account Mode (Auto-Saved Login)
-                  </h5>
-                  <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                    No manual account setup needed here. When you launch this standalone app for the first time, simply sign in once with your account. Taskapp automatically remembers your login session permanently for all future launches.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* CARD 4: App Security & PIN Typer (Custom 4-Digit or 6-Digit PIN) */}
-          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-amber-400" />
-                  <span>4. App Security & PIN Typer</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Require a custom 4-digit or 6-digit security PIN before launching this app.
-                </p>
-              </div>
-              {pinType !== 'none' && (
-                <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 self-start sm:self-auto flex items-center gap-1.5 font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{pinType === '4_digit' ? '4-Digit PIN' : '6-Digit PIN'} Active</span>
-                </span>
-              )}
-            </div>
-
-            {/* PIN Type Selector: No PIN vs 4-Digit PIN vs 6-Digit PIN */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* Option: No PIN */}
-              <div
-                onClick={() => {
-                  setPinType('none');
-                  setPinCode('');
-                  setPinError(null);
-                }}
-                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === 'none'
-                  ? 'bg-slate-800/40 border-slate-400 shadow-md ring-1 ring-slate-400/50'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Radio className={`w-4 h-4 ${pinType === 'none' ? 'text-slate-200' : 'text-slate-500'}`} />
-                    <h4 className="text-xs font-semibold text-white">No PIN</h4>
-                  </div>
-                  <ShieldOff className="w-4 h-4 text-slate-400" />
-                </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                  Direct launch with no PIN verification prompt.
-                </p>
-              </div>
-
-              {/* Option: 4-Digit PIN */}
-              <div
-                onClick={() => {
-                  setPinType('4_digit');
-                  if (pinCode.length > 4) setPinCode(pinCode.slice(0, 4));
-                  setPinError(null);
-                }}
-                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '4_digit'
-                  ? 'bg-amber-600/15 border-amber-400 shadow-md shadow-amber-500/10 ring-1 ring-amber-400'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Radio className={`w-4 h-4 ${pinType === '4_digit' ? 'text-amber-400' : 'text-slate-500'}`} />
-                    <h4 className="text-xs font-semibold text-white">4-Digit PIN</h4>
-                  </div>
-                  <KeyRound className="w-4 h-4 text-amber-400" />
-                </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                  Quick 4-number passcode (e.g. 1 2 3 4) for fast access.
-                </p>
-              </div>
-
-              {/* Option: 6-Digit PIN */}
-              <div
-                onClick={() => {
-                  setPinType('6_digit');
-                  setPinError(null);
-                }}
-                className={`pin-mode-card p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between space-y-2.5 ${pinType === '6_digit'
-                  ? 'bg-emerald-600/15 border-emerald-400 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-400'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Radio className={`w-4 h-4 ${pinType === '6_digit' ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    <h4 className="text-xs font-semibold text-white">6-Digit PIN</h4>
-                  </div>
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                </div>
-                <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
-                  Maximum security 6-number passcode (e.g. 1 2 3 4 5 6).
-                </p>
-              </div>
-            </div>
-
-            {/* Interactive PIN Typer Workspace (Active when 4-Digit or 6-Digit chosen) */}
-            {pinType !== 'none' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="pin-workspace-box p-5 sm:p-6 rounded-xl bg-black/40 border border-white/10 flex flex-col items-center space-y-5"
-              >
-                <div className="text-center space-y-1">
-                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-200">
-                    <Lock className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Set Your {pinType === '4_digit' ? '4-Digit' : '6-Digit'} Security PIN</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400 font-light">
-                    Type using your physical keyboard numbers or tap the dial pad below.
-                  </p>
-                </div>
-
-                {/* PIN Visual Slots */}
-                <div className="flex items-center gap-2 sm:gap-3">
-                  {Array.from({ length: pinLength }).map((_, idx) => {
-                    const digit = pinCode[idx];
-                    const isFilled = digit !== undefined;
-                    const isCurrent = idx === pinCode.length;
-
-                    return (
-                      <div
-                        key={idx}
-                        className={`w-11 h-14 sm:w-13 sm:h-16 rounded-xl border flex items-center justify-center text-lg sm:text-xl font-bold font-mono transition-all duration-200 ${isFilled
-                          ? 'pin-slot-filled bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/25'
-                          : isCurrent
-                            ? 'pin-slot-current bg-[#0D1528] border-amber-400 ring-2 ring-amber-400/50 animate-pulse text-amber-300'
-                            : 'pin-slot-unfilled bg-[#070C18] border-white/20 text-slate-500'
-                          }`}
-                      >
-                        {isFilled ? (showPin ? digit : '●') : ''}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Visibility Toggle & Digit Counter */}
-                <div className="flex items-center justify-between w-full max-w-xs text-xs px-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowPin(!showPin)}
-                    className="flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    {showPin ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-slate-400" />}
-                    <span>{showPin ? 'Hide Digits' : 'Reveal PIN'}</span>
-                  </button>
-
-                  <div className="flex items-center gap-1.5 text-[11px]">
-                    {pinCode.length === pinLength ? (
-                      <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Ready ({pinCode.length}/{pinLength})</span>
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">
-                        {pinCode.length} of {pinLength} digits entered
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Interactive Numeric Dial Pad ("PIN Typer") */}
-                <div className="w-full max-w-[260px] grid grid-cols-3 gap-2 pt-2">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleDialPadPress(num.toString())}
-                      className="dialpad-btn h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
-                    >
-                      {num}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={handleDialPadClear}
-                    title="Clear All"
-                    className="dialpad-action-btn h-12 rounded-xl bg-[#0D1528]/60 hover:bg-red-500/20 border border-white/15 hover:border-red-400/40 text-xs font-medium text-slate-300 hover:text-red-300 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDialPadPress('0')}
-                    className="dialpad-btn h-12 rounded-xl bg-[#0D1528] hover:bg-amber-500/20 border border-white/15 hover:border-amber-400/40 text-base font-semibold font-mono text-white hover:text-amber-200 transition-all active:scale-95 flex items-center justify-center cursor-pointer shadow-sm"
-                  >
-                    0
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDialPadBackspace}
-                    title="Backspace"
-                    className="dialpad-action-btn h-12 rounded-xl bg-[#0D1528]/60 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center cursor-pointer"
-                  >
-                    <Delete className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {pinError && (
-                  <p className="text-xs text-red-400 font-medium bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-lg">
-                    {pinError}
-                  </p>
                 )}
-              </motion.div>
-            )}
-
-            {/* PIN Security Don'ts Guidelines Box (User Requested: "dont doos nu mention pannu ethavathu content podu") */}
-            <div className="pin-donts-box p-4 sm:p-5 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 font-bold text-xs shrink-0">
-                  !
-                </div>
-                <h4 className="text-xs font-semibold text-amber-300 uppercase tracking-wider">
-                  PIN Security Don'ts (Important Safety Guidelines)
-                </h4>
               </div>
+            </motion.div>
+          </AnimatePresence>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-[11px] text-slate-300">
-                <div className="flex items-start gap-2.5 bg-black/30 p-2.5 rounded-lg border border-white/[0.06]">
-                  <span className="text-red-400 font-bold shrink-0">✕</span>
-                  <span><strong className="text-white font-medium">Don't use simple sequences:</strong> Avoid predictable codes like <code className="text-amber-300 bg-amber-950/40 px-1 py-0.5 rounded">1234</code>, <code className="text-amber-300 bg-amber-950/40 px-1 py-0.5 rounded">0000</code>, repeated digits, or birth dates.</span>
-                </div>
-
-                <div className="flex items-start gap-2.5 bg-black/30 p-2.5 rounded-lg border border-white/[0.06]">
-                  <span className="text-red-400 font-bold shrink-0">✕</span>
-                  <span><strong className="text-white font-medium">Don't share your PIN:</strong> Never send your passcode over chat or write it on desktop sticky notes.</span>
-                </div>
-
-                <div className="flex items-start gap-2.5 bg-black/30 p-2.5 rounded-lg border border-white/[0.06]">
-                  <span className="text-red-400 font-bold shrink-0">✕</span>
-                  <span><strong className="text-white font-medium">Don't forget your passcode:</strong> Passcodes use offline zero-knowledge local encryption. If lost, locked sessions cannot be reset.</span>
-                </div>
-
-                <div className="flex items-start gap-2.5 bg-black/30 p-2.5 rounded-lg border border-white/[0.06]">
-                  <span className="text-red-400 font-bold shrink-0">✕</span>
-                  <span><strong className="text-white font-medium">Don't reuse the same PIN:</strong> Use distinct passcodes for work, banking, and private social media profiles.</span>
-                </div>
-              </div>
+          {formError && (
+            <div className="p-4 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-medium text-center shadow-md animate-in fade-in duration-200">
+              {formError}
             </div>
-          </div>
-
-          {/* CARD 5: Windows Taskbar Pinning Option */}
-          <div className="app-form-card p-6 sm:p-8 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl flex flex-col space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-white/[0.08]">
-              <div>
-                <h3 className="text-sm font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
-                  <Pin className="w-4 h-4 text-blue-400" />
-                  <span>5. Windows Taskbar Pinning</span>
-                </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Do you want to generate a Windows shortcut to pin this app directly to your taskbar?
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Option 1: Yes, Pin to Windows Taskbar */}
-              <div
-                onClick={() => setPinToTaskbar(true)}
-                className={`taskbar-option-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${pinToTaskbar
-                  ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <Radio
-                  className={`w-4 h-4 mt-0.5 ${pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`}
-                />
-                <div>
-                  <h4 className="text-xs font-medium text-white flex items-center gap-1.5">
-                    <span>Yes, Pin to Windows Taskbar</span>
-                    <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                      Recommended
-                    </span>
-                  </h4>
-                  <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
-                    Automatically creates <code className="text-blue-300 bg-blue-950/50 px-1 py-0.5 rounded">{appName}.lnk</code> on your Desktop so you can right-click and choose "Pin to taskbar".
-                  </p>
-                </div>
-              </div>
-
-              {/* Option 2: No, Keep in Taskapp Studio Only */}
-              <div
-                onClick={() => setPinToTaskbar(false)}
-                className={`taskbar-option-card p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${!pinToTaskbar
-                  ? 'bg-blue-600/15 border-blue-400 shadow-md shadow-blue-500/10'
-                  : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-                  }`}
-              >
-                <Radio
-                  className={`w-4 h-4 mt-0.5 ${!pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`}
-                />
-                <div>
-                  <h4 className="text-xs font-medium text-white">
-                    <span>No, Keep in Studio Only</span>
-                  </h4>
-                  <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
-                    Save this app inside Taskapp Studio without generating a Desktop shortcut. You can always pin it later.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* --- Action Buttons Footer --- */}
-        {formError && (
-          <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-medium text-center shadow-md animate-in fade-in duration-200">
-            {formError}
-          </div>
-        )}
-
-        <div className="flex items-center justify-end gap-4 pt-4 pb-12 border-t border-white/[0.08]">
-          <button
-            type="button"
-            onClick={onBack}
-            className="btn-cancel-action px-6 py-2.5 rounded-xl border border-white/10 hover:border-white/20 text-slate-400 hover:text-white text-xs font-medium tracking-wider transition-colors cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSaveApp}
-            className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-blue-500 hover:from-blue-500 hover:to-sky-400 text-white text-xs font-semibold tracking-wider uppercase transition-all duration-300 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-          >
-            {pinToTaskbar ? <Pin className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-            <span>{pinToTaskbar ? 'Create & Pin to Taskbar' : 'Create & Save to Studio'}</span>
-          </button>
+          )}
         </div>
       </main>
     </div>

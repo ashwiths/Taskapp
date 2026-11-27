@@ -13,6 +13,7 @@ export interface StudioHeroProps {
   onCreateAppClick?: () => void;
   onOpenSettings?: () => void;
   onFeaturesClick?: () => void;
+  onPhilosophyClick?: () => void;
 }
 
 export const StudioHero: React.FC<StudioHeroProps> = ({
@@ -23,6 +24,7 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
   onCreateAppClick,
   onOpenSettings,
   onFeaturesClick,
+  onPhilosophyClick,
 }) => {
   const handleDashboard = onNavigateDashboard || onDashboardClick || onExploreClick;
   const handleCreate = onCreateApp || onCreateAppClick;
@@ -106,13 +108,25 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
             >
               Create App
             </button>
+            <button
+              type="button"
+              onClick={onPhilosophyClick}
+              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
+            >
+              Philosophy
+            </button>
           </nav>
 
-          {/* Center Brand Mark: "Taskapp" in refined serif */}
+          {/* Center Brand Mark: "Taskapp" in refined serif (Click to scroll to top) */}
           <div className="absolute left-1/2 -translate-x-1/2">
-            <h1 className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] cursor-default font-normal">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
+              className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] hover:opacity-80 transition-opacity cursor-pointer font-normal"
+              title="Navigate to top of page"
+            >
               Taskapp
-            </h1>
+            </button>
           </div>
 
           {/* Right Action Buttons: Theme Toggle (Ink Bleed), Settings & Grid button */}
