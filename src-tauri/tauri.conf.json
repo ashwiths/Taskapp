@@ -13,8 +13,9 @@
     "windows": [
       {
         "title": "Taskapp",
-        "width": 800,
-        "height": 600,
+        "width": 1280,
+        "height": 800,
+        "maximized": true,
         "resizable": true,
         "fullscreen": false
       }

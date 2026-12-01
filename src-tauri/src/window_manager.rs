@@ -37,8 +37,8 @@ pub async fn launch_profile(
     let window = WebviewWindowBuilder::new(&app, &window_label, WebviewUrl::External(parsed_url))
         .title(format!("{} — {}", app_name, profile_label))
         .data_directory(session_dir)
-        .inner_size(1200.0, 800.0)
-        .center()
+        .inner_size(1280.0, 800.0)
+        .maximized(true)
         .build()
         .map_err(|e| format!("Failed to create window: {}", e))?;
 
@@ -236,13 +236,19 @@ pub async fn launch_system_browser(
         use std::path::Path;
         use std::process::Command;
 
+        let local_appdata = std::env::var("LOCALAPPDATA").unwrap_or_default();
+        let local_chrome = format!(r"{}\Google\Chrome\Application\chrome.exe", local_appdata);
+        let local_edge = format!(r"{}\Microsoft\Edge\Application\msedge.exe", local_appdata);
+
         let chrome_paths = [
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            local_chrome.as_str(),
         ];
         let edge_paths = [
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            local_edge.as_str(),
         ];
 
         let mut launched = false;
@@ -254,6 +260,7 @@ pub async fn launch_system_browser(
             for path in &edge_paths {
                 if Path::new(path).exists() {
                     let mut cmd = Command::new(path);
+                    cmd.arg("--start-maximized");
                     if let Some(ref p_dir) = profile_dir {
                         cmd.arg(format!("--profile-directory={}", p_dir));
                     }
@@ -268,6 +275,7 @@ pub async fn launch_system_browser(
                 for path in &chrome_paths {
                     if Path::new(path).exists() {
                         let mut cmd = Command::new(path);
+                        cmd.arg("--start-maximized");
                         cmd.arg(&final_url);
                         if cmd.spawn().is_ok() {
                             launched = true;
@@ -281,6 +289,7 @@ pub async fn launch_system_browser(
             for path in &chrome_paths {
                 if Path::new(path).exists() {
                     let mut cmd = Command::new(path);
+                    cmd.arg("--start-maximized");
                     if let Some(ref p_dir) = profile_dir {
                         cmd.arg(format!("--profile-directory={}", p_dir));
                     }
@@ -295,6 +304,7 @@ pub async fn launch_system_browser(
                 for path in &edge_paths {
                     if Path::new(path).exists() {
                         let mut cmd = Command::new(path);
+                        cmd.arg("--start-maximized");
                         cmd.arg(&final_url);
                         if cmd.spawn().is_ok() {
                             launched = true;

@@ -37,6 +37,7 @@ import heroFluidWave from './assets/hero_fluid_wave.jpg';
 import lightFluidWave from './assets/light_fluid_wave.jpg';
 import SettingsModal, { type AppSettings, DEFAULT_SETTINGS } from './components/SettingsModal';
 import { inkParams } from './ink-bleed/gl/params';
+import { convertImageToIcoBase64 } from './utils/iconToIco';
 
 /// Maximum apps supported for a single user (up to 100 apps)
 export const MAX_APPS_LIMIT = 100;
@@ -467,16 +468,18 @@ export function App() {
     const nextApps = [...apps, newConfig];
     persistApps(nextApps);
 
-    // If user requested to pin to taskbar, automatically generate .lnk shortcut
-    if (payload.pinToTaskbar) {
+    // If user requested to pin to taskbar (or auto_pin_taskbar setting is enabled), generate .lnk shortcut with custom icon
+    if (payload.pinToTaskbar || settings.auto_pin_taskbar) {
+      const iconIcoBase64 = await convertImageToIcoBase64(newConfig.icon_path);
       const res = await safeInvoke<string>('create_app_shortcut', {
         appId: newConfig.id,
         appName: newConfig.name,
         iconPath: newConfig.icon_path || null,
+        iconIcoBase64,
       });
 
       if (res) {
-        setPinNotice(`Created ${newConfig.name}.lnk on Desktop! Ready to pin to taskbar`);
+        setPinNotice(`Created ${newConfig.name}.lnk with custom icon! Ready on Desktop & Start Menu`);
       } else {
         setPinNotice(`Assigned ${newConfig.name} as an app in your Windows taskbar!`);
       }
@@ -501,10 +504,12 @@ export function App() {
   // Pin to taskbar (Generate Windows .lnk shortcut)
   const handlePinShortcut = async (app: WebAppConfig, e: React.MouseEvent) => {
     e.stopPropagation();
+    const iconIcoBase64 = await convertImageToIcoBase64(app.icon_path);
     const res = await safeInvoke<string>('create_app_shortcut', {
       appId: app.id,
       appName: app.name,
       iconPath: app.icon_path || null,
+      iconIcoBase64,
     });
 
     if (res) {
