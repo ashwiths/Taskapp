@@ -1,9 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Settings } from 'lucide-react';
 import heroFluidWave from '../assets/hero_fluid_wave.jpg';
 import lightFluidWave from '../assets/light_fluid_wave.jpg';
-import ThemeToggle from '../components/ThemeToggle';
 import TaskappLogo from '../components/TaskappLogo';
 
 export interface StudioHeroProps {
@@ -19,19 +17,13 @@ export interface StudioHeroProps {
 
 export const StudioHero: React.FC<StudioHeroProps> = ({
   onNavigateDashboard,
-  onCreateApp,
   onExploreClick,
   onDashboardClick,
-  onCreateAppClick,
-  onOpenSettings,
-  onFeaturesClick,
-  onPhilosophyClick,
 }) => {
   const handleDashboard = onNavigateDashboard || onDashboardClick || onExploreClick;
-  const handleCreate = onCreateApp || onCreateAppClick;
 
   return (
-    <section className="hero-section-root min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between px-6 sm:px-10 lg:px-12 py-7 select-none">
+    <section className="hero-section-root min-h-screen w-full bg-[#03060E] text-[#EAE6DF] relative overflow-hidden flex flex-col justify-between pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 py-7 select-none">
       {/* --- Ambient Smoky Organic Light Mesh & Fluid Layer (Bottom Right / Center) --- */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden [contain:paint]">
         {/* Deep navy base gradient backdrop */}
@@ -79,90 +71,23 @@ export const StudioHero: React.FC<StudioHeroProps> = ({
 
       {/* --- Unified Content Container for Alignment Across Views --- */}
       <div className="relative z-30 w-full max-w-7xl mx-auto flex flex-col justify-between flex-1 min-h-[calc(100vh-3.5rem)]">
-        {/* --- Top Navigation Bar --- */}
+        {/* --- Top Brand Bar --- */}
         <motion.header
           initial={{ opacity: 0, y: -14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full flex items-center justify-between"
+          className="w-full flex items-center justify-center min-h-[32px]"
         >
-          {/* Left Group: subtle sans-serif links */}
-          <nav className="flex items-center gap-7 md:gap-10">
-            <button
-              type="button"
-              onClick={handleDashboard}
-              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
-            >
-              Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={onFeaturesClick}
-              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
-            >
-              Features
-            </button>
-            <button
-              type="button"
-              onClick={handleCreate}
-              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
-            >
-              Create App
-            </button>
-            <button
-              type="button"
-              onClick={onPhilosophyClick}
-              className="hero-nav-btn text-xs tracking-wide text-slate-400 hover:text-[#EAE6DF] transition-colors cursor-pointer font-sans"
-            >
-              Philosophy
-            </button>
-          </nav>
-
           {/* Center Brand Mark: "Taskapp" in refined serif (Click to scroll to top) */}
-          <div className="absolute left-1/2 -translate-x-1/2">
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
-              className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] hover:opacity-80 transition-opacity cursor-pointer font-normal flex items-center gap-2.5"
-              title="Navigate to top of page"
-            >
-              <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
-              <span>Taskapp</span>
-            </button>
-          </div>
-
-          {/* Right Action Buttons: Theme Toggle (Ink Bleed), Settings & Grid button */}
-          <div className="flex items-center gap-2.5">
-            <ThemeToggle />
-            {onOpenSettings && (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                title="Studio Settings"
-                className="hero-settings-btn w-8 h-8 border border-white/15 hover:border-white/40 rounded-[4px] flex items-center justify-center text-slate-300 hover:text-[#EAE6DF] transition-colors cursor-pointer bg-white/[0.02]"
-              >
-                <Settings className="w-3.5 h-3.5 opacity-80" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleDashboard}
-              title="Open Studio Dashboard"
-              className="hero-grid-btn w-8 h-8 border border-white/15 hover:border-white/40 rounded-[4px] flex items-center justify-center text-slate-300 hover:text-[#EAE6DF] transition-colors cursor-pointer bg-white/[0.02]"
-            >
-              <svg
-                className="w-3.5 h-3.5 opacity-80 hero-grid-icon"
-                viewBox="0 0 16 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <rect x="2" y="2" width="4.5" height="4.5" rx="0.75" stroke="currentColor" strokeWidth="1.2" />
-                <rect x="9.5" y="2" width="4.5" height="4.5" rx="0.75" stroke="currentColor" strokeWidth="1.2" />
-                <rect x="2" y="9.5" width="4.5" height="4.5" rx="0.75" stroke="currentColor" strokeWidth="1.2" />
-                <rect x="9.5" y="9.5" width="4.5" height="4.5" rx="0.75" stroke="currentColor" strokeWidth="1.2" />
-              </svg>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })}
+            className="hero-brand-title font-serif text-xl md:text-2xl tracking-tight text-[#EAE6DF] hover:opacity-80 transition-opacity cursor-pointer font-normal flex items-center gap-2.5"
+            title="Navigate to top of page"
+          >
+            <TaskappLogo className="w-6 h-6 shrink-0 shadow-md shadow-blue-500/20" />
+            <span>Taskapp</span>
+          </button>
         </motion.header>
 
         {/* --- Hero Typography Block (Centerpiece) --- */}

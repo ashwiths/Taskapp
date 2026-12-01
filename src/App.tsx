@@ -819,6 +819,32 @@ export function App() {
     );
   }
 
+  const settingsModalNode = (
+    <SettingsModal
+      isOpen={isSettingsOpen}
+      onClose={() => setIsSettingsOpen(false)}
+      settings={settings}
+      onUpdateSettings={handleUpdateSettings}
+      apps={apps}
+      onImportApps={(imported) => {
+        persistApps(imported);
+        setPinNotice(`Restored backup with ${imported.length} web apps!`);
+        setTimeout(() => setPinNotice(null), 4000);
+      }}
+      onResetApps={() => {
+        persistApps(DEFAULT_APPS);
+        setPinNotice('Reset studio to default sample applications!');
+        setTimeout(() => setPinNotice(null), 4000);
+      }}
+      onClearApps={() => {
+        persistApps([]);
+        setPinNotice('Cleared all applications from studio!');
+        setTimeout(() => setPinNotice(null), 4000);
+      }}
+      maxApps={MAX_APPS_LIMIT}
+    />
+  );
+
   // If user is currently in the App Builder Screen
   if (activeView === 'create') {
     return (
@@ -828,6 +854,14 @@ export function App() {
           onNavigateHome={handleNavHome}
           onNavigateCreate={handleNavCreate}
           onNavigateMyApps={scrollToMyApps}
+          onNavigateFeatures={() => {
+            setActiveView('features');
+            scrollToTop(true);
+          }}
+          onNavigatePhilosophy={() => {
+            setActiveView('philosophy');
+            scrollToTop(true);
+          }}
           onOpenSettings={() => setIsSettingsOpen(true)}
           appCount={apps.length}
         />
@@ -844,6 +878,7 @@ export function App() {
           defaultAutoPin={settings.auto_pin_taskbar}
           defaultRequirePin={settings.require_pin_by_default}
         />
+        {settingsModalNode}
       </>
     );
   }
@@ -874,6 +909,14 @@ export function App() {
           onNavigateHome={handleNavHome}
           onNavigateCreate={handleNavCreate}
           onNavigateMyApps={scrollToMyApps}
+          onNavigateFeatures={() => {
+            setActiveView('features');
+            scrollToTop(true);
+          }}
+          onNavigatePhilosophy={() => {
+            setActiveView('philosophy');
+            scrollToTop(true);
+          }}
           onOpenSettings={() => setIsSettingsOpen(true)}
           appCount={apps.length}
         />
@@ -887,6 +930,7 @@ export function App() {
             scrollToTop(false);
           }}
         />
+        {settingsModalNode}
       </>
     );
   }
@@ -900,6 +944,14 @@ export function App() {
           onNavigateHome={handleNavHome}
           onNavigateCreate={handleNavCreate}
           onNavigateMyApps={scrollToMyApps}
+          onNavigateFeatures={() => {
+            setActiveView('features');
+            scrollToTop(true);
+          }}
+          onNavigatePhilosophy={() => {
+            setActiveView('philosophy');
+            scrollToTop(true);
+          }}
           onOpenSettings={() => setIsSettingsOpen(true)}
           appCount={apps.length}
         />
@@ -913,6 +965,7 @@ export function App() {
             scrollToTop(false);
           }}
         />
+        {settingsModalNode}
       </>
     );
   }
@@ -934,6 +987,14 @@ export function App() {
         onNavigateHome={handleNavHome}
         onNavigateCreate={handleNavCreate}
         onNavigateMyApps={scrollToMyApps}
+        onNavigateFeatures={() => {
+          setActiveView('features');
+          scrollToTop(true);
+        }}
+        onNavigatePhilosophy={() => {
+          setActiveView('philosophy');
+          scrollToTop(true);
+        }}
         onOpenSettings={() => setIsSettingsOpen(true)}
         appCount={apps.length}
       />
@@ -979,7 +1040,7 @@ export function App() {
           <div className="studio-ambient-overlay absolute inset-0 bg-gradient-to-b from-[#050811]/90 via-[#070B17]/85 to-[#04060E]/95 pointer-events-none" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-12 flex flex-col space-y-12">
+        <div className="relative z-10 max-w-7xl mx-auto w-full pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 flex flex-col space-y-12">
           {/* Section Header with 100 Apps Capacity Indicator */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-white/[0.08]">
             <div className="space-y-1.5">
@@ -1692,29 +1753,7 @@ export function App() {
       </AnimatePresence>
 
       {/* --- Studio Settings Modal --- */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-        apps={apps}
-        onImportApps={(imported) => {
-          persistApps(imported);
-          setPinNotice(`Restored backup with ${imported.length} web apps!`);
-          setTimeout(() => setPinNotice(null), 4000);
-        }}
-        onResetApps={() => {
-          persistApps(DEFAULT_APPS);
-          setPinNotice('Reset studio to default sample applications!');
-          setTimeout(() => setPinNotice(null), 4000);
-        }}
-        onClearApps={() => {
-          persistApps([]);
-          setPinNotice('Cleared all applications from studio!');
-          setTimeout(() => setPinNotice(null), 4000);
-        }}
-        maxApps={MAX_APPS_LIMIT}
-      />
+      {settingsModalNode}
 
       {/* Floating Scroll-to-Top Button */}
       <AnimatePresence>

@@ -2046,7 +2046,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
       </div>
 
       {/* --- Top Navigation Bar (Full-Screen Max-7xl Width) --- */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
+      <header className="relative z-30 w-full max-w-7xl mx-auto pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -2078,7 +2078,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
       </header>
 
       {/* --- Main Content Area (Full-Screen Max-7xl Width) --- */}
-      <main className="relative z-20 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 py-6 flex-1 flex flex-col space-y-8">
+      <main className="relative z-20 w-full max-w-7xl mx-auto pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 py-6 flex-1 flex flex-col space-y-8">
         {/* Section Editorial Title */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-white/[0.08]">
           <div className="flex flex-col space-y-1.5">

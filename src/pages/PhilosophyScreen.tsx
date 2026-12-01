@@ -36,7 +36,7 @@ export const PhilosophyScreen: React.FC<PhilosophyScreenProps> = ({ onBack, onCr
       </div>
 
       {/* --- Top Navigation Bar --- */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
+      <header className="relative z-30 w-full max-w-7xl mx-auto pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -71,7 +71,7 @@ export const PhilosophyScreen: React.FC<PhilosophyScreenProps> = ({ onBack, onCr
       </header>
 
       {/* --- Main Content Container --- */}
-      <main className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12 flex-1 flex flex-col space-y-10">
+      <main className="relative z-20 w-full max-w-6xl mx-auto pl-20 sm:pl-24 pr-4 sm:pr-8 py-8 sm:py-12 flex-1 flex flex-col space-y-10">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}

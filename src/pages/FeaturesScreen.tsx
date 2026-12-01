@@ -56,7 +56,7 @@ export const FeaturesScreen: React.FC<FeaturesScreenProps> = ({ onBack, onCreate
       </div>
 
       {/* --- Top Navigation Bar --- */}
-      <header className="relative z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 pt-8 pb-4 flex items-center justify-between">
+      <header className="relative z-30 w-full max-w-7xl mx-auto pl-20 sm:pl-24 pr-6 sm:pr-10 lg:pr-12 pt-8 pb-4 flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -92,7 +92,7 @@ export const FeaturesScreen: React.FC<FeaturesScreenProps> = ({ onBack, onCreate
       </header>
 
       {/* --- Main Content Container --- */}
-      <main className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-10 flex-1 flex flex-col space-y-12 sm:space-y-16">
+      <main className="relative z-20 w-full max-w-6xl mx-auto pl-20 sm:pl-24 pr-4 sm:pr-8 py-8 sm:py-10 flex-1 flex flex-col space-y-12 sm:space-y-16">
         {/* Hero Section */}
         <div className="text-center space-y-3.5 max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/30 text-blue-300 text-xs font-semibold uppercase tracking-widest">
