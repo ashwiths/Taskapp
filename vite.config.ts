@@ -15,7 +15,7 @@ function incognitoLauncherPlugin(): Plugin {
           body += chunk
         })
 
-        req.on('end', () => {
+        req.on('end', async () => {
           let targetUrl = ''
           let email = ''
           let browser = 'chrome'
@@ -160,7 +160,7 @@ function incognitoLauncherPlugin(): Plugin {
           body += chunk
         })
 
-        req.on('end', () => {
+        req.on('end', async () => {
           let targetUrl = ''
           try {
             if (body) {
@@ -248,30 +248,59 @@ function incognitoLauncherPlugin(): Plugin {
         req.on('data', (chunk) => {
           body += chunk
         })
-        req.on('end', () => {
+        req.on('end', async () => {
           try {
             const parsed = JSON.parse(body || '{}')
             const appId: string = parsed.appId || 'app'
             const appName: string = parsed.appName || 'Taskapp'
             const appUrl: string = parsed.url || 'http://localhost:5174'
+            const iconUrl: string | null = parsed.iconPath || null
             const iconIcoBase64: string | null = parsed.iconIcoBase64 || null
 
             const safeName = appName.replace(/[\\/:*?"<>|]/g, '_')
             const safeId = appId.replace(/[^a-zA-Z0-9_-]/g, '_')
             const localAppData = process.env.LOCALAPPDATA || ''
             const appData = process.env.APPDATA || ''
-            const userProfile = process.env.USERPROFILE || ''
 
-            // Save custom .ico if provided
+            // Save custom .ico in Roaming\com.taskapp.studio\icons (same as Tauri app_data_dir)
             let icoPath = ''
-            if (iconIcoBase64 && localAppData) {
-              const iconsDir = `${localAppData}\\com.taskapp.studio\\icons`
+            const iconsDir = appData ? `${appData}\\com.taskapp.studio\\icons` : ''
+            if (iconsDir) {
               fs.mkdirSync(iconsDir, { recursive: true })
-              icoPath = `${iconsDir}\\${safeId}.ico`
-              fs.writeFileSync(icoPath, Buffer.from(iconIcoBase64, 'base64'))
+              const candidateIco = `${iconsDir}\\${safeId}.ico`
+              if (iconIcoBase64) {
+                fs.writeFileSync(candidateIco, Buffer.from(iconIcoBase64, 'base64'))
+                icoPath = candidateIco
+              } else if (iconUrl && /^https?:\/\//i.test(iconUrl)) {
+                try {
+                  const iconResp = await fetch(iconUrl)
+                  if (iconResp.ok) {
+                    const arrBuf = await iconResp.arrayBuffer()
+                    const buf = Buffer.from(arrBuf)
+                    // If .ico (00 00 01 00) write directly, else wrap PNG in 22-byte ICO header
+                    if (buf.length > 22 && buf[0] === 0 && buf[1] === 0 && buf[2] === 1 && buf[3] === 0) {
+                      fs.writeFileSync(candidateIco, buf)
+                      icoPath = candidateIco
+                    } else if (buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50) {
+                      const header = Buffer.alloc(22)
+                      header.writeUInt16LE(0, 0)
+                      header.writeUInt16LE(1, 2)
+                      header.writeUInt16LE(1, 4)
+                      header[6] = 128
+                      header[7] = 128
+                      header.writeUInt16LE(1, 10)
+                      header.writeUInt16LE(32, 12)
+                      header.writeUInt32LE(buf.length, 14)
+                      header.writeUInt32LE(22, 18)
+                      fs.writeFileSync(candidateIco, Buffer.concat([header, buf]))
+                      icoPath = candidateIco
+                    }
+                  }
+                } catch {}
+              }
             }
 
-            const desktopLnk = `${userProfile}\\Desktop\\${safeName}.lnk`
+            const desktopLnk = `${appData}\\..\\Desktop\\${safeName}.lnk`
             const startMenuDir = `${appData}\\Microsoft\\Windows\\Start Menu\\Programs\\Taskapp`
             fs.mkdirSync(startMenuDir, { recursive: true })
             const startMenuLnk = `${startMenuDir}\\${safeName}.lnk`
@@ -312,12 +341,10 @@ function incognitoLauncherPlugin(): Plugin {
               Start-Sleep -Milliseconds 300
               $sh = New-Object -ComObject Shell.Application
               $f = $sh.Namespace($desk).ParseName('${esc(`${safeName}.lnk`)}')
-              $pinned = $false
               if ($f) {
                 $v = $f.Verbs() | Where-Object { ($_.Name -replace '&','') -match 'Pin to taskbar' } | Select-Object -First 1
-                if ($v) { $v.DoIt(); Start-Sleep -Milliseconds 800; $pinned = $true }
+                if ($v) { $v.DoIt(); Start-Sleep -Milliseconds 800 }
               }
-              if (-not $pinned) { Start-Process explorer.exe "/select,$desktopLnk" }
             `
             spawn('powershell', ['-STA', '-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], {
               detached: true,

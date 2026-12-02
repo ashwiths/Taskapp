@@ -268,6 +268,7 @@ export function App() {
   const [popupUnlocked, setPopupUnlocked] = useState<boolean>(false);
   const [popupPinInput, setPopupPinInput] = useState<string>('');
   const [popupPinError, setPopupPinError] = useState<string | null>(null);
+  const popupPinFieldRef = useRef<HTMLInputElement | null>(null);
 
   const requiredPinLength = unlockingApp?.app.pin_type === '6_digit' ? 6 : 4;
 
@@ -314,9 +315,11 @@ export function App() {
     if (!unlockingApp) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (/^[0-9]$/.test(e.key)) {
+      const codeMatch = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+      const digit = /^[0-9]$/.test(e.key) ? e.key : codeMatch ? codeMatch[1] : null;
+      if (digit !== null) {
         e.preventDefault();
-        handleUnlockPinPress(e.key);
+        handleUnlockPinPress(digit);
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         handleUnlockBackspace();
@@ -330,6 +333,84 @@ export function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [unlockingApp, pinInput, requiredPinLength]);
+
+  // Shared helper for popup PIN unlock (used by both mouse dial-pad and keyboard)
+  const submitPopupPinDigit = (digit: string) => {
+    const matchedApp = popupAppId ? apps.find((a) => a.id === popupAppId) : undefined;
+    const targetApp = matchedApp || apps[0];
+    if (!targetApp || !targetApp.pin_enabled || !targetApp.pin_code || popupUnlocked) return;
+
+    const popupPinLen = targetApp.pin_type === '6_digit' ? 6 : 4;
+    if (popupPinInput.length >= popupPinLen) return;
+
+    const next = popupPinInput + digit;
+    setPopupPinInput(next);
+    setPopupPinError(null);
+
+    if (next.length === popupPinLen) {
+      if (next === targetApp.pin_code) {
+        if (targetApp.launch_mode !== 'system_browser' && targetApp.profiles.length <= 1) {
+          const primaryProfile = targetApp.profiles[0] || {
+            id: 'default',
+            label: `${targetApp.name} Primary Account`,
+            color: '#10B981',
+          };
+          executeLaunch(targetApp, primaryProfile);
+        } else {
+          setPopupUnlocked(true);
+        }
+      } else {
+        setPopupPinError('Wrong PIN');
+        setTimeout(() => setPopupPinInput(''), 500);
+      }
+    }
+  };
+
+  // Auto-focus hidden PIN input in popup + keyboard listener (0-9, Numpad, Backspace, C/Delete, Escape)
+  useEffect(() => {
+    if (!isPopup || popupUnlocked) return;
+    const matchedApp = popupAppId ? apps.find((a) => a.id === popupAppId) : undefined;
+    const targetApp = matchedApp || apps[0];
+    if (!targetApp?.pin_enabled || !targetApp?.pin_code) return;
+
+    window.focus();
+    popupPinFieldRef.current?.focus();
+    const t = setTimeout(() => {
+      window.focus();
+      popupPinFieldRef.current?.focus();
+    }, 60);
+
+    const handlePopupKeyDown = (e: KeyboardEvent) => {
+      // Avoid double handling if the hidden input already handles normal digit input
+      if (e.target === popupPinFieldRef.current && /^[0-9]$/.test(e.key)) {
+        return;
+      }
+      const codeMatch = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+      const digit = /^[0-9]$/.test(e.key) ? e.key : codeMatch ? codeMatch[1] : null;
+
+      if (digit !== null) {
+        e.preventDefault();
+        submitPopupPinDigit(digit);
+      } else if (e.key === 'Backspace') {
+        if (e.target === popupPinFieldRef.current) return;
+        e.preventDefault();
+        setPopupPinInput((prev) => prev.slice(0, -1));
+        setPopupPinError(null);
+      } else if (e.key === 'Delete' || e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        setPopupPinInput('');
+        setPopupPinError(null);
+      } else if (e.key === 'Escape') {
+        safeInvoke('close_picker_popup').then(() => window.close());
+      }
+    };
+
+    window.addEventListener('keydown', handlePopupKeyDown);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', handlePopupKeyDown);
+    };
+  }, [isPopup, popupUnlocked, popupAppId, apps, popupPinInput]);
 
   // Load from backend config if running inside native Tauri
   useEffect(() => {
@@ -490,6 +571,7 @@ export function App() {
               appId: newConfig.id,
               appName: newConfig.name,
               url: newConfig.base_url,
+              iconPath: newConfig.icon_path || null,
               iconIcoBase64,
             }),
           });
@@ -541,6 +623,7 @@ export function App() {
             appId: app.id,
             appName: app.name,
             url: app.base_url,
+            iconPath: app.icon_path || null,
             iconIcoBase64,
           }),
         });
@@ -656,26 +739,44 @@ export function App() {
     const isPinRequired = targetApp?.pin_enabled && targetApp?.pin_code && !popupUnlocked;
     const popupPinLen = targetApp?.pin_type === '6_digit' ? 6 : 4;
 
-    const handlePopupPinSuccess = () => {
-      if (
-        targetApp &&
-        targetApp.launch_mode !== 'system_browser' &&
-        targetApp.profiles.length <= 1
-      ) {
-        const primaryProfile = targetApp.profiles[0] || {
-          id: 'default',
-          label: `${targetApp.name} Primary Account`,
-          color: '#10B981',
-        };
-        executeLaunch(targetApp, primaryProfile);
-      } else {
-        setPopupUnlocked(true);
-      }
-    };
-
     if (isPinRequired) {
       return (
-        <div className="account-picker-popup w-full h-screen bg-[#070B14]/98 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none justify-between">
+        <div
+          onClick={() => popupPinFieldRef.current?.focus()}
+          className="account-picker-popup w-full h-screen bg-[#070B14]/98 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none justify-between relative"
+        >
+          {/* Auto-focused hidden numeric input so keyboard & numpad typing works immediately */}
+          <input
+            ref={popupPinFieldRef}
+            type="tel"
+            inputMode="numeric"
+            autoFocus
+            aria-label="Enter PIN"
+            value={popupPinInput}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '').slice(0, popupPinLen);
+              setPopupPinInput(digits);
+              setPopupPinError(null);
+              if (digits.length === popupPinLen) {
+                if (digits === targetApp.pin_code) {
+                  if (targetApp.launch_mode !== 'system_browser' && targetApp.profiles.length <= 1) {
+                    const primaryProfile = targetApp.profiles[0] || {
+                      id: 'default',
+                      label: `${targetApp.name} Primary Account`,
+                      color: '#10B981',
+                    };
+                    executeLaunch(targetApp, primaryProfile);
+                  } else {
+                    setPopupUnlocked(true);
+                  }
+                } else {
+                  setPopupPinError('Wrong PIN');
+                  setTimeout(() => setPopupPinInput(''), 500);
+                }
+              }
+            }}
+            className="absolute opacity-0 w-px h-px pointer-events-none"
+          />
           <div className="flex items-center justify-between pb-2 border-b border-white/10">
             <div className="flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 text-amber-400" />
@@ -715,20 +816,7 @@ export function App() {
                 <button
                   key={num}
                   type="button"
-                  onClick={() => {
-                    if (popupPinInput.length >= popupPinLen) return;
-                    const next = popupPinInput + num.toString();
-                    setPopupPinInput(next);
-                    setPopupPinError(null);
-                    if (next.length === popupPinLen) {
-                      if (next === targetApp.pin_code) {
-                        handlePopupPinSuccess();
-                      } else {
-                        setPopupPinError('Wrong PIN');
-                        setTimeout(() => setPopupPinInput(''), 500);
-                      }
-                    }
-                  }}
+                  onClick={() => submitPopupPinDigit(num.toString())}
                   className="h-9 rounded-lg bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 text-sm font-semibold text-white cursor-pointer"
                 >
                   {num}
@@ -736,27 +824,17 @@ export function App() {
               ))}
               <button
                 type="button"
-                onClick={() => setPopupPinInput('')}
+                onClick={() => {
+                  setPopupPinInput('');
+                  setPopupPinError(null);
+                }}
                 className="h-9 rounded-lg bg-white/[0.02] hover:bg-red-500/15 border border-white/10 text-[10px] text-slate-400 cursor-pointer"
               >
                 C
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (popupPinInput.length >= popupPinLen) return;
-                  const next = popupPinInput + '0';
-                  setPopupPinInput(next);
-                  setPopupPinError(null);
-                  if (next.length === popupPinLen) {
-                    if (next === targetApp.pin_code) {
-                      handlePopupPinSuccess();
-                    } else {
-                      setPopupPinError('Wrong PIN');
-                      setTimeout(() => setPopupPinInput(''), 500);
-                    }
-                  }
-                }}
+                onClick={() => submitPopupPinDigit('0')}
                 className="h-9 rounded-lg bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 text-sm font-semibold text-white cursor-pointer"
               >
                 0

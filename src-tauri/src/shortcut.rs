@@ -29,6 +29,40 @@ fn decode_base64(input: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+fn wrap_png_as_ico(png_bytes: &[u8], size: u8) -> Vec<u8> {
+    let header_size: u32 = 22;
+    let img_len = png_bytes.len() as u32;
+    let mut ico = Vec::with_capacity(22 + png_bytes.len());
+    ico.extend_from_slice(&0u16.to_le_bytes()); // Reserved
+    ico.extend_from_slice(&1u16.to_le_bytes()); // Type = 1 (ICO)
+    ico.extend_from_slice(&1u16.to_le_bytes()); // Count = 1
+    ico.push(size); // Width
+    ico.push(size); // Height
+    ico.push(0); // Color palette
+    ico.push(0); // Reserved
+    ico.extend_from_slice(&1u16.to_le_bytes()); // Color planes
+    ico.extend_from_slice(&32u16.to_le_bytes()); // Bits per pixel
+    ico.extend_from_slice(&img_len.to_le_bytes()); // Image data size
+    ico.extend_from_slice(&header_size.to_le_bytes()); // Offset
+    ico.extend_from_slice(png_bytes);
+    ico
+}
+
+fn convert_bytes_to_ico(bytes: &[u8]) -> Option<Vec<u8>> {
+    // Already a valid .ico file (00 00 01 00)
+    if bytes.len() > 22 && bytes[0..4] == [0, 0, 1, 0] {
+        return Some(bytes.to_vec());
+    }
+    // Decode PNG/JPEG/WebP/GIF via image crate and encode as 128x128 PNG inside .ico
+    let img = image::load_from_memory(bytes).ok()?;
+    let resized = img.resize_exact(128, 128, image::imageops::FilterType::Lanczos3);
+    let mut png_buf = std::io::Cursor::new(Vec::new());
+    resized
+        .write_to(&mut png_buf, image::ImageFormat::Png)
+        .ok()?;
+    Some(wrap_png_as_ico(&png_buf.into_inner(), 128))
+}
+
 #[tauri::command]
 pub fn create_app_shortcut(
     app: AppHandle,
@@ -51,26 +85,53 @@ pub fn create_app_shortcut(
         .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
         .collect();
 
-    // Persist custom .ico file in app_data_dir/icons/ when provided
+    // Persist custom .ico file in app_data_dir/icons/
     let mut resolved_icon: Option<String> = None;
-    if let Some(ref b64) = icon_ico_base64 {
-        if let Some(bytes) = decode_base64(b64) {
-            if let Ok(app_dir) = app.path().app_data_dir() {
-                let icons_dir = app_dir.join("icons");
-                if fs::create_dir_all(&icons_dir).is_ok() {
-                    let ico_file = icons_dir.join(format!("{}.ico", safe_id));
+    if let Ok(app_dir) = app.path().app_data_dir() {
+        let icons_dir = app_dir.join("icons");
+        if fs::create_dir_all(&icons_dir).is_ok() {
+            let ico_file = icons_dir.join(format!("{}.ico", safe_id));
+
+            if let Some(ref b64) = icon_ico_base64 {
+                if let Some(bytes) = decode_base64(b64) {
                     if fs::write(&ico_file, &bytes).is_ok() {
                         resolved_icon = Some(ico_file.to_string_lossy().to_string());
                     }
                 }
             }
-        }
-    }
 
-    if resolved_icon.is_none() {
-        if let Some(ref path_str) = icon_path {
-            if Path::new(path_str).exists() {
-                resolved_icon = Some(path_str.clone());
+            // Fallback: if browser canvas failed (e.g. CORS on https:// icon URL), download & convert in Rust
+            if resolved_icon.is_none() {
+                if let Some(ref path_str) = icon_path {
+                    if path_str.starts_with("http://") || path_str.starts_with("https://") {
+                        let tmp_file = icons_dir.join(format!("{}.tmp", safe_id));
+                        let ok = Command::new("curl.exe")
+                            .args(["-fsSL", "--max-time", "8", "-o"])
+                            .arg(&tmp_file)
+                            .arg(path_str)
+                            .status()
+                            .map(|s| s.success())
+                            .unwrap_or(false);
+                        if ok {
+                            if let Ok(raw_bytes) = fs::read(&tmp_file) {
+                                if let Some(ico_bytes) = convert_bytes_to_ico(&raw_bytes) {
+                                    if fs::write(&ico_file, &ico_bytes).is_ok() {
+                                        resolved_icon = Some(ico_file.to_string_lossy().to_string());
+                                    }
+                                }
+                            }
+                        }
+                        let _ = fs::remove_file(&tmp_file);
+                    } else if Path::new(path_str).exists() {
+                        if let Ok(raw_bytes) = fs::read(path_str) {
+                            if let Some(ico_bytes) = convert_bytes_to_ico(&raw_bytes) {
+                                if fs::write(&ico_file, &ico_bytes).is_ok() {
+                                    resolved_icon = Some(ico_file.to_string_lossy().to_string());
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -83,7 +144,7 @@ pub fn create_app_shortcut(
     sl.set_icon_location(Some(icon_location.clone()));
     sl.create_lnk(&lnk_path).map_err(|e| e.to_string())?;
 
-    // Also register in Start Menu Programs\Taskapp so Windows recognizes it as a pinned-capable app
+    // Also register in Start Menu Programs\Taskapp
     #[cfg(target_os = "windows")]
     if let Ok(appdata) = std::env::var("APPDATA") {
         let start_menu_dir = Path::new(&appdata)
@@ -102,13 +163,12 @@ pub fn create_app_shortcut(
 
     #[cfg(target_os = "windows")]
     {
-        // Use STA PowerShell so Shell.Application COM "Pin to taskbar" verb executes reliably
+        // Attempt silent Shell.Application Pin to taskbar verb if exposed by OS (never pop up Explorer automatically)
         let escaped_dir = desktop_dir.to_string_lossy().replace('\'', "''");
         let escaped_file = format!("{}.lnk", safe_name).replace('\'', "''");
-        let escaped_full = full_path.replace('\'', "''");
         let ps_script = format!(
-            "Start-Sleep -Milliseconds 300; $s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); $pinned = $false; if ($f) {{ $v = $f.Verbs() | Where-Object {{ ($_.Name -replace '&','') -match 'Pin to taskbar' }} | Select-Object -First 1; if ($v) {{ $v.DoIt(); Start-Sleep -Milliseconds 800; $pinned = $true }} }}; if (-not $pinned) {{ Start-Process explorer.exe '/select,{}' }}",
-            escaped_dir, escaped_file, escaped_full
+            "Start-Sleep -Milliseconds 300; $s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); if ($f) {{ $v = $f.Verbs() | Where-Object {{ ($_.Name -replace '&','') -match 'Pin to taskbar' }} | Select-Object -First 1; if ($v) {{ $v.DoIt(); Start-Sleep -Milliseconds 800 }} }}",
+            escaped_dir, escaped_file
         );
         let _ = Command::new("powershell")
             .args(["-STA", "-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])

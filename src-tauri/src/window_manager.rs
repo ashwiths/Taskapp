@@ -143,6 +143,18 @@ pub async fn open_picker_popup(app: AppHandle, app_id: String) -> Result<(), Str
         }
     });
 
+    let _ = popup_window.set_focus();
+
+    #[cfg(target_os = "windows")]
+    {
+        use webview2_com::Microsoft::Web::WebView2::Win32::*;
+        let _ = popup_window.with_webview(|webview| unsafe {
+            let _ = webview
+                .controller()
+                .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+        });
+    }
+
     Ok(())
 }
 
