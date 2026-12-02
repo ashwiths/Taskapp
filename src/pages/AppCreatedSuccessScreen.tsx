@@ -135,10 +135,10 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
             Application Configured Successfully
           </span>
           <h2 className="font-serif-luxury text-3xl sm:text-5xl text-[#F7F5EE] font-normal tracking-tight leading-tight">
-            Assigned as an App in the Taskbar
+            Saved App File in Downloads
           </h2>
           <p className="font-editorial-italic text-lg sm:text-xl text-slate-300 font-light">
-            your isolated multi-account workspace is ready for Windows desktop launching
+            your isolated workspace file is ready in Downloads &amp; Desktop files
           </p>
         </div>
 
@@ -194,12 +194,12 @@ export const AppCreatedSuccessScreen: React.FC<AppCreatedSuccessScreenProps> = (
               </div>
             </div>
 
-            {/* Taskbar Assignment Badge */}
+            {/* Saved File Badge */}
             <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-500/10 border border-blue-400/30 text-blue-300 self-start sm:self-auto">
               <Pin className="w-4 h-4 text-blue-400" />
               <div className="flex flex-col text-left">
-                <span className="text-xs font-semibold">Assigned as App in Taskbar</span>
-                <span className="text-[10px] text-slate-300">Desktop shortcut generated</span>
+                <span className="text-xs font-semibold">Saved in Downloads &amp; Files</span>
+                <span className="text-[10px] text-slate-300">{app.name}.lnk saved</span>
               </div>
             </div>
           </div>

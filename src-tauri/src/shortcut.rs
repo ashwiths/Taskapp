@@ -145,6 +145,17 @@ pub fn create_app_shortcut(
     sl.set_icon_location(Some(icon_location.clone()));
     sl.create_lnk(&lnk_path).map_err(|e| e.to_string())?;
 
+    // Save in Downloads folder as well
+    let mut primary_path = lnk_path.to_string_lossy().to_string();
+    if let Ok(download_dir) = app.path().download_dir() {
+        if fs::create_dir_all(&download_dir).is_ok() {
+            let download_lnk = download_dir.join(format!("{}.lnk", safe_name));
+            if sl.create_lnk(&download_lnk).is_ok() {
+                primary_path = download_lnk.to_string_lossy().to_string();
+            }
+        }
+    }
+
     // Also register in Start Menu Programs\Taskapp
     #[cfg(target_os = "windows")]
     if let Ok(appdata) = std::env::var("APPDATA") {
@@ -160,7 +171,7 @@ pub fn create_app_shortcut(
         }
     }
 
-    let full_path = lnk_path.to_string_lossy().to_string();
+    let full_path = primary_path;
 
     #[cfg(target_os = "windows")]
     {

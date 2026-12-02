@@ -330,9 +330,11 @@ function incognitoLauncherPlugin(): Plugin {
             const esc = (s: string) => s.replace(/'/g, "''")
             const ps = `
               $desk = [Environment]::GetFolderPath('Desktop')
+              $downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
               $desktopLnk = Join-Path $desk '${esc(`${safeName}.lnk`)}'
+              $downloadLnk = Join-Path $downloads '${esc(`${safeName}.lnk`)}'
               $ws = New-Object -ComObject WScript.Shell
-              foreach ($p in @($desktopLnk, '${esc(startMenuLnk)}')) {
+              foreach ($p in @($desktopLnk, $downloadLnk, '${esc(startMenuLnk)}')) {
                 $sc = $ws.CreateShortcut($p)
                 $sc.TargetPath = '${esc(targetPath)}'
                 $sc.Arguments = '${esc(targetArgs)}'
@@ -342,7 +344,7 @@ function incognitoLauncherPlugin(): Plugin {
               Start-Sleep -Milliseconds 300
               ${
                 revealInExplorer
-                  ? `Start-Process explorer.exe "/select,$desktopLnk"`
+                  ? `Start-Process explorer.exe "/select,$downloadLnk"`
                   : `$sh = New-Object -ComObject Shell.Application
               $f = $sh.Namespace($desk).ParseName('${esc(`${safeName}.lnk`)}')
               if ($f) {

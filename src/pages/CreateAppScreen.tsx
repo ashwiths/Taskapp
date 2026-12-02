@@ -150,10 +150,9 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   const [isUsingCustomIcon, setIsUsingCustomIcon] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Launch Engine: Option 1 ("system_browser") vs Option 2 ("standalone_app")
-  const [launchMode, setLaunchMode] = useState<'system_browser' | 'standalone_app'>(
-    defaultLaunchMode ?? 'standalone_app'
-  );
+  // Launch Engine: Option 1 ("system_browser" - Coming Soon) vs Option 2 ("standalone_app")
+  const [launchMode, setLaunchMode] = useState<'system_browser' | 'standalone_app'>('standalone_app');
+  const [isStep2Completed, setIsStep2Completed] = useState<boolean>(false);
   const [launchPolicy, setLaunchPolicy] = useState<'ask_every_time' | 'always_launch_specific'>('ask_every_time');
   const [browserPreference, setBrowserPreference] = useState<'chrome' | 'edge' | 'ask_every_time'>(
     defaultBrowser ?? 'ask_every_time'
@@ -504,7 +503,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
 
   // Step Validation Checkers
   const isStep1Valid = appName.trim().length > 0 && appUrl.trim().length > 0;
-  const isStep2Valid = true;
+  const isStep2Valid = isStep2Completed && launchMode === 'standalone_app';
   const isStep3Valid = pinType === 'none' || pinCode.length === pinLength;
   const isStep4Valid = isStep1Valid && isStep3Valid;
 
@@ -534,7 +533,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     }
 
     if (targetStepId >= 3 && !isStep2Valid) {
-      setFormError('Please configure Step 2 before moving to Step 3.');
+      setFormError('Please complete Step 2 first to unlock Step 3.');
       return;
     }
 
@@ -1050,19 +1049,27 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
 
       {/* Launch Mode Selection: Option 1 vs Option 2 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Option 1: Open in Google Chrome / Microsoft Edge */}
+        {/* Option 1: Open in Google Chrome / Microsoft Edge (Blurred + Coming Soon) */}
         <div
-          onClick={() => setLaunchMode('system_browser')}
-          className={`launch-mode-card p-6 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-4 relative overflow-hidden ${launchMode === 'system_browser'
-            ? 'bg-blue-600/15 border-blue-400 shadow-xl shadow-blue-500/15 ring-1 ring-blue-400'
-            : 'bg-[#070C18]/80 border-white/15 hover:border-white/30 hover:bg-[#0D1528]'
-            }`}
+          aria-disabled="true"
+          className="launch-mode-card p-6 rounded-2xl border border-white/10 bg-[#070C18]/70 flex flex-col justify-between space-y-4 relative overflow-hidden cursor-not-allowed select-none"
         >
+          {/* Coming Soon Overlay */}
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#050811]/45 backdrop-blur-[2px] p-4 text-center">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-200 text-xs font-semibold uppercase tracking-widest shadow-lg">
+              <Sparkles className="w-3.5 h-3.5 text-blue-300" />
+              <span>Coming Soon</span>
+            </span>
+            <span className="text-[11px] text-slate-300 mt-2 font-medium">
+              Chrome & Edge Multi-Browser Support
+            </span>
+          </div>
+
+          <div className="blur-[2.5px] opacity-45 pointer-events-none flex flex-col justify-between space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Radio
-                className={`w-4 h-4 ${launchMode === 'system_browser' ? 'text-blue-400' : 'text-slate-500'
-                  }`}
+                className="w-4 h-4 text-slate-500"
               />
               <h4 className="text-sm font-medium text-white flex items-center gap-2">
                 <span>Option 1: Open in Chrome / Edge</span>
@@ -1093,19 +1100,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                 <button
                   key={b}
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setBrowserPreference(b);
-                  }}
-                  className={`browser-pref-pill px-2.5 py-1 rounded text-[10px] font-medium transition-colors cursor-pointer ${browserPreference === b
-                    ? 'bg-blue-500/20 text-blue-300 border border-blue-400/40'
-                    : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
-                    }`}
+                  disabled
+                  className="browser-pref-pill px-2.5 py-1 rounded text-[10px] font-medium bg-white/5 text-slate-400 border border-white/10"
                 >
                   {b === 'ask_every_time' ? 'Ask Every Time' : b === 'chrome' ? 'Chrome' : 'Edge'}
                 </button>
               ))}
             </div>
+          </div>
           </div>
         </div>
 
@@ -1894,11 +1896,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
               </div>
             </div>
 
-            {/* Taskbar Shortcut Configuration Card */}
+            {/* Shortcut File Configuration Card */}
             <div className="app-form-card p-6 rounded-2xl bg-[#090F1E] border border-white/15 shadow-xl space-y-4">
               <h4 className="preview-section-title text-xs font-semibold tracking-wider uppercase text-slate-200 flex items-center gap-2">
                 <Pin className="w-4 h-4 text-blue-400" />
-                <span>Taskbar Shortcut (.lnk) Generator</span>
+                <span>App File (.lnk) Download Saver</span>
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1911,9 +1913,9 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                 >
                   <Radio className={`w-4 h-4 mt-0.5 ${pinToTaskbar ? 'text-blue-400' : 'text-slate-500'}`} />
                   <div>
-                    <h5 className="shortcut-title text-xs font-semibold text-white">Yes, Pin to Taskbar</h5>
+                    <h5 className="shortcut-title text-xs font-semibold text-white">Yes, Save in Downloads & Files</h5>
                     <p className="shortcut-desc text-[10px] text-slate-300 mt-0.5">
-                      Creates <code className="shortcut-code text-blue-300">{appName || 'App'}.lnk</code> on Desktop.
+                      Saves <code className="shortcut-code text-blue-300">{appName || 'App'}.lnk</code> in Downloads & Files.
                     </p>
                   </div>
                 </div>
@@ -2275,6 +2277,9 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                         setFormError('Please enter both application name and target URL before continuing to Step 2.');
                         return;
                       }
+                      if (currentStep === 2) {
+                        setIsStep2Completed(true);
+                      }
                       if (currentStep === 3 && !isStep3Valid) {
                         setPinError(`Please enter all ${pinLength} digits for your ${pinType === '4_digit' ? '4-Digit' : '6-Digit'} PIN.`);
                         return;
@@ -2298,7 +2303,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
                     className="inline-flex items-center gap-2.5 px-9 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-blue-500 hover:from-blue-500 hover:to-sky-400 text-white text-xs font-semibold tracking-wider uppercase transition-all duration-300 shadow-xl shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                   >
                     {pinToTaskbar ? <Pin className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
-                    <span>{pinToTaskbar ? 'Create & Pin to Taskbar' : 'Create & Save to Studio'}</span>
+                    <span>{pinToTaskbar ? 'Create & Save in Downloads' : 'Create & Save to Studio'}</span>
                   </button>
                 )}
               </div>

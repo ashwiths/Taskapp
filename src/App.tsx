@@ -594,7 +594,7 @@ export function App() {
       }
 
       if (shortcutPath) {
-        setPinNotice(`Created ${newConfig.name}.lnk with custom icon on Desktop & Start Menu!`);
+        setPinNotice(`Saved ${newConfig.name}.lnk with custom icon in Downloads & Files!`);
       } else {
         setPinNotice(`Saved ${newConfig.name} to Studio Dashboard!`);
       }
