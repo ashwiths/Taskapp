@@ -1,9 +1,101 @@
+import React from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+
+/**
+ * Renders a React SVG icon component (e.g. from BrandIcons.tsx) into a crisp
+ * 128x128 PNG data URI so it can be persisted and converted to a Windows .ico.
+ */
+export async function renderIconComponentToPngDataUrl(
+  IconComp: React.FC<{ className?: string }>,
+  bgColor = '#0E172A'
+): Promise<string | null> {
+  try {
+    const host = document.createElement('div');
+    host.style.position = 'fixed';
+    host.style.left = '-9999px';
+    host.style.top = '-9999px';
+    document.body.appendChild(host);
+
+    const root = createRoot(host);
+    flushSync(() => {
+      root.render(React.createElement(IconComp, { className: 'w-24 h-24' }));
+    });
+
+    const svgEl = host.querySelector('svg');
+    if (!svgEl) {
+      root.unmount();
+      host.remove();
+      return null;
+    }
+
+    if (!svgEl.getAttribute('xmlns')) {
+      svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    }
+    svgEl.setAttribute('width', '96');
+    svgEl.setAttribute('height', '96');
+
+    const svgMarkup = new XMLSerializer().serializeToString(svgEl);
+    root.unmount();
+    host.remove();
+
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl = URL.createObjectURL(svgBlob);
+
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = (err) => reject(err);
+        image.src = svgUrl;
+      });
+
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      // Dark luxury squircle backdrop matching Taskapp icons
+      const radius = 28;
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+
+      const pad = 20;
+      ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+
+      return canvas.toDataURL('image/png');
+    } finally {
+      URL.revokeObjectURL(svgUrl);
+    }
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Converts any image URL (data: URI, PNG, JPEG, SVG, WebP, or HTTP URL) into
  * a PNG-compressed Windows .ico file encoded as base64.
  */
 export async function convertImageToIcoBase64(iconUrl?: string | null): Promise<string | null> {
   if (!iconUrl || !iconUrl.trim()) return null;
+
+  const icoDataPrefix = /^data:image\/(?:x-icon|vnd\.microsoft\.icon);base64,/i;
+  if (icoDataPrefix.test(iconUrl)) {
+    return iconUrl.replace(icoDataPrefix, '');
+  }
 
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {

@@ -40,6 +40,7 @@ import {
   perform3SecondIconSearch,
   type DiscoveredIconResult,
 } from '../utils/iconSearchService';
+import { renderIconComponentToPngDataUrl } from '../utils/iconToIco';
 
 export type { PresetAppItem };
 
@@ -217,9 +218,11 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
         return;
       }
 
-      if (/^[0-9]$/.test(e.key)) {
+      const codeMatch = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+      const digit = /^[0-9]$/.test(e.key) ? e.key : codeMatch ? codeMatch[1] : null;
+      if (digit !== null) {
         e.preventDefault();
-        handleDialPadPress(e.key);
+        handleDialPadPress(digit);
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         handleDialPadBackspace();
@@ -357,7 +360,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   };
 
   // Handler for selecting one of the discovered online / vector icons (icon-only; never overwrites user's pasted URL)
-  const handleSelectDiscoveredIcon = (item: DiscoveredIconResult | PresetAppItem) => {
+  const handleSelectDiscoveredIcon = async (item: DiscoveredIconResult | PresetAppItem) => {
     setSelectedPresetId(item.id);
 
     if (!appName.trim()) {
@@ -368,6 +371,15 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     if (item.iconUrl) {
       setCustomIconPreview(item.iconUrl);
       setIsUsingCustomIcon(true);
+    } else if (item.iconComponent) {
+      const pngDataUrl = await renderIconComponentToPngDataUrl(item.iconComponent);
+      if (pngDataUrl) {
+        setCustomIconPreview(pngDataUrl);
+        setIsUsingCustomIcon(true);
+      } else {
+        setIsUsingCustomIcon(false);
+        setCustomIconPreview(null);
+      }
     } else {
       setIsUsingCustomIcon(false);
       setCustomIconPreview(null);
@@ -535,7 +547,7 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
   };
 
   // Save and submit
-  const handleSaveApp = () => {
+  const handleSaveApp = async () => {
     setFormError(null);
     if (!appName.trim()) {
       setFormError('Please enter an application name.');
@@ -580,11 +592,21 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
           label: p.label.trim() || 'Default Profile',
         }));
 
+    let resolvedIconPath: string | undefined =
+      (isUsingCustomIcon && customIconPreview) ? customIconPreview : (activePreset?.iconUrl || undefined);
+
+    if (!resolvedIconPath && activePreset?.iconComponent) {
+      const pngDataUrl = await renderIconComponentToPngDataUrl(activePreset.iconComponent);
+      if (pngDataUrl) {
+        resolvedIconPath = pngDataUrl;
+      }
+    }
+
     const newApp: NewAppPayload = {
       id: appId,
       name: appName.trim(),
       baseUrl: validatedUrl,
-      iconPath: (isUsingCustomIcon && customIconPreview) ? customIconPreview : (activePreset?.iconUrl || undefined),
+      iconPath: resolvedIconPath,
       launchMode,
       launchPolicy: launchMode === 'system_browser' ? launchPolicy : 'always_launch_specific',
       browserPreference: launchMode === 'system_browser' ? browserPreference : undefined,

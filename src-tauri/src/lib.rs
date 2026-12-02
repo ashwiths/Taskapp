@@ -65,7 +65,16 @@ pub fn run() {
         }
         let handle = app.handle().clone();
         tauri::async_runtime::spawn(async move {
-          let _ = window_manager::handle_app_trigger(handle, app_id).await;
+          if let Err(err) = window_manager::handle_app_trigger(handle.clone(), app_id).await {
+            log::error!("handle_app_trigger error: {}", err);
+            let has_windows = handle
+              .webview_windows()
+              .keys()
+              .any(|k| k != "main");
+            if !has_windows {
+              handle.exit(1);
+            }
+          }
         });
       } else if let Some(main_win) = app.get_webview_window("main") {
         let _ = main_win.show();

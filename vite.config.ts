@@ -256,6 +256,7 @@ function incognitoLauncherPlugin(): Plugin {
             const appUrl: string = parsed.url || 'http://localhost:5174'
             const iconUrl: string | null = parsed.iconPath || null
             const iconIcoBase64: string | null = parsed.iconIcoBase64 || null
+            const revealInExplorer: boolean = Boolean(parsed.revealInExplorer)
 
             const safeName = appName.replace(/[\\/:*?"<>|]/g, '_')
             const safeId = appId.replace(/[^a-zA-Z0-9_-]/g, '_')
@@ -339,11 +340,15 @@ function incognitoLauncherPlugin(): Plugin {
                 $sc.Save()
               }
               Start-Sleep -Milliseconds 300
-              $sh = New-Object -ComObject Shell.Application
+              ${
+                revealInExplorer
+                  ? `Start-Process explorer.exe "/select,$desktopLnk"`
+                  : `$sh = New-Object -ComObject Shell.Application
               $f = $sh.Namespace($desk).ParseName('${esc(`${safeName}.lnk`)}')
               if ($f) {
                 $v = $f.Verbs() | Where-Object { ($_.Name -replace '&','') -match 'Pin to taskbar' } | Select-Object -First 1
                 if ($v) { $v.DoIt(); Start-Sleep -Milliseconds 800 }
+              }`
               }
             `
             spawn('powershell', ['-STA', '-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], {

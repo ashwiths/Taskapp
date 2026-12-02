@@ -70,6 +70,7 @@ pub fn create_app_shortcut(
     app_name: String,
     icon_path: Option<String>,
     icon_ico_base64: Option<String>,
+    reveal_in_explorer: Option<bool>,
 ) -> Result<String, String> {
     let exe_path = std::env::current_exe().map_err(|e| e.to_string())?;
     let desktop_dir = app.path().desktop_dir().map_err(|e| e.to_string())?;
@@ -163,16 +164,22 @@ pub fn create_app_shortcut(
 
     #[cfg(target_os = "windows")]
     {
-        // Attempt silent Shell.Application Pin to taskbar verb if exposed by OS (never pop up Explorer automatically)
-        let escaped_dir = desktop_dir.to_string_lossy().replace('\'', "''");
-        let escaped_file = format!("{}.lnk", safe_name).replace('\'', "''");
-        let ps_script = format!(
-            "Start-Sleep -Milliseconds 300; $s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); if ($f) {{ $v = $f.Verbs() | Where-Object {{ ($_.Name -replace '&','') -match 'Pin to taskbar' }} | Select-Object -First 1; if ($v) {{ $v.DoIt(); Start-Sleep -Milliseconds 800 }} }}",
-            escaped_dir, escaped_file
-        );
-        let _ = Command::new("powershell")
-            .args(["-STA", "-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
-            .spawn();
+        if reveal_in_explorer.unwrap_or(false) {
+            let _ = Command::new("explorer")
+                .arg(format!("/select,{}", full_path))
+                .spawn();
+        } else {
+            // Attempt silent Shell.Application Pin to taskbar verb if exposed by OS (never pop up Explorer automatically)
+            let escaped_dir = desktop_dir.to_string_lossy().replace('\'', "''");
+            let escaped_file = format!("{}.lnk", safe_name).replace('\'', "''");
+            let ps_script = format!(
+                "Start-Sleep -Milliseconds 300; $s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); if ($f) {{ $v = $f.Verbs() | Where-Object {{ ($_.Name -replace '&','') -match 'Pin to taskbar' }} | Select-Object -First 1; if ($v) {{ $v.DoIt(); Start-Sleep -Milliseconds 800 }} }}",
+                escaped_dir, escaped_file
+            );
+            let _ = Command::new("powershell")
+                .args(["-STA", "-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
+                .spawn();
+        }
     }
 
     Ok(full_path)

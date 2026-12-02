@@ -13,8 +13,11 @@ pub async fn launch_profile(
     let window_label = format!("session_{}_{}", app_id, profile_id);
 
     if let Some(window) = app.get_webview_window(&window_label) {
-        window.unminimize().map_err(|e| e.to_string())?;
-        window.set_focus().map_err(|e| e.to_string())?;
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.maximize();
+        let _ = window.set_focus();
+        close_picker_popup(app);
         return Ok(());
     }
 
@@ -57,7 +60,9 @@ pub async fn launch_profile(
     }
 
     let _ = window.show();
+    let _ = window.unminimize();
     let _ = window.maximize();
+    close_picker_popup(app.clone());
     let _ = window.set_focus();
 
     let app_handle_on_close = app.clone();
@@ -136,13 +141,24 @@ pub async fn open_picker_popup(app: AppHandle, app_id: String) -> Result<(), Str
     .build()
     .map_err(|e| format!("Failed to create account picker popup: {}", e))?;
 
-    let popup_clone = popup_window.clone();
+    let app_on_popup_destroy = app.clone();
     popup_window.on_window_event(move |event| {
-        if let WindowEvent::Focused(false) = event {
-            let _ = popup_clone.close();
+        if let WindowEvent::Destroyed = event {
+            let main_visible = app_on_popup_destroy
+                .get_webview_window("main")
+                .and_then(|w| w.is_visible().ok())
+                .unwrap_or(false);
+            let has_sessions = app_on_popup_destroy
+                .webview_windows()
+                .keys()
+                .any(|k| k.starts_with("session_"));
+            if !main_visible && !has_sessions {
+                app_on_popup_destroy.exit(0);
+            }
         }
     });
 
+    let _ = popup_window.show();
     let _ = popup_window.set_focus();
 
     #[cfg(target_os = "windows")]

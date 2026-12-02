@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   Trash2,
   Pin,
+  FolderOpen,
   Lock,
   Eye,
   EyeOff,
@@ -268,16 +269,31 @@ export function App() {
   const [popupUnlocked, setPopupUnlocked] = useState<boolean>(false);
   const [popupPinInput, setPopupPinInput] = useState<string>('');
   const [popupPinError, setPopupPinError] = useState<string | null>(null);
-  const popupPinFieldRef = useRef<HTMLInputElement | null>(null);
+  const popupPinBoxRef = useRef<HTMLDivElement | null>(null);
+  const unlockPinRef = useRef<string>('');
+  const popupPinRef = useRef<string>('');
+  const appsRef = useRef<WebAppConfig[]>(apps);
+  appsRef.current = apps;
 
   const requiredPinLength = unlockingApp?.app.pin_type === '6_digit' ? 6 : 4;
 
+  const setUnlockPinSynced = (val: string) => {
+    unlockPinRef.current = val;
+    setPinInput(val);
+  };
+
+  const setPopupPinSynced = (val: string) => {
+    popupPinRef.current = val;
+    setPopupPinInput(val);
+  };
+
   const handleUnlockPinPress = (digit: string) => {
     if (!unlockingApp) return;
-    if (pinInput.length >= requiredPinLength) return;
+    const current = unlockPinRef.current;
+    if (current.length >= requiredPinLength) return;
 
-    const nextPin = pinInput + digit;
-    setPinInput(nextPin);
+    const nextPin = current + digit;
+    setUnlockPinSynced(nextPin);
     setPinError(null);
 
     // Auto-verify when all digits are entered
@@ -287,27 +303,27 @@ export function App() {
         setPinError(null);
         setTimeout(() => {
           setUnlockingApp(null);
-          setPinInput('');
+          setUnlockPinSynced('');
           executeLaunch(app, profile, browserChoice);
-        }, 250);
+        }, 180);
       } else {
         setPinShake(true);
         setPinError('Incorrect PIN passcode. Please try again.');
         setTimeout(() => {
           setPinShake(false);
-          setPinInput('');
+          setUnlockPinSynced('');
         }, 650);
       }
     }
   };
 
   const handleUnlockBackspace = () => {
-    setPinInput((prev) => prev.slice(0, -1));
+    setUnlockPinSynced(unlockPinRef.current.slice(0, -1));
     setPinError(null);
   };
 
   const handleUnlockClear = () => {
-    setPinInput('');
+    setUnlockPinSynced('');
     setPinError(null);
   };
 
@@ -323,28 +339,33 @@ export function App() {
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         handleUnlockBackspace();
+      } else if (e.key === 'Delete' || e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        handleUnlockClear();
       } else if (e.key === 'Escape') {
         setUnlockingApp(null);
-        setPinInput('');
+        setUnlockPinSynced('');
         setPinError(null);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [unlockingApp, pinInput, requiredPinLength]);
+  }, [unlockingApp, requiredPinLength]);
 
   // Shared helper for popup PIN unlock (used by both mouse dial-pad and keyboard)
   const submitPopupPinDigit = (digit: string) => {
-    const matchedApp = popupAppId ? apps.find((a) => a.id === popupAppId) : undefined;
-    const targetApp = matchedApp || apps[0];
+    const currentApps = appsRef.current;
+    const matchedApp = popupAppId ? currentApps.find((a) => a.id === popupAppId) : undefined;
+    const targetApp = matchedApp || currentApps[0];
     if (!targetApp || !targetApp.pin_enabled || !targetApp.pin_code || popupUnlocked) return;
 
     const popupPinLen = targetApp.pin_type === '6_digit' ? 6 : 4;
-    if (popupPinInput.length >= popupPinLen) return;
+    const current = popupPinRef.current;
+    if (current.length >= popupPinLen) return;
 
-    const next = popupPinInput + digit;
-    setPopupPinInput(next);
+    const next = current + digit;
+    setPopupPinSynced(next);
     setPopupPinError(null);
 
     if (next.length === popupPinLen) {
@@ -361,30 +382,23 @@ export function App() {
         }
       } else {
         setPopupPinError('Wrong PIN');
-        setTimeout(() => setPopupPinInput(''), 500);
+        setTimeout(() => setPopupPinSynced(''), 500);
       }
     }
   };
 
-  // Auto-focus hidden PIN input in popup + keyboard listener (0-9, Numpad, Backspace, C/Delete, Escape)
+  // Focus popup PIN container once and attach persistent keyboard listener (0-9, Numpad, Backspace, C/Delete, Escape)
   useEffect(() => {
     if (!isPopup || popupUnlocked) return;
-    const matchedApp = popupAppId ? apps.find((a) => a.id === popupAppId) : undefined;
-    const targetApp = matchedApp || apps[0];
-    if (!targetApp?.pin_enabled || !targetApp?.pin_code) return;
 
     window.focus();
-    popupPinFieldRef.current?.focus();
+    popupPinBoxRef.current?.focus();
     const t = setTimeout(() => {
       window.focus();
-      popupPinFieldRef.current?.focus();
+      popupPinBoxRef.current?.focus();
     }, 60);
 
     const handlePopupKeyDown = (e: KeyboardEvent) => {
-      // Avoid double handling if the hidden input already handles normal digit input
-      if (e.target === popupPinFieldRef.current && /^[0-9]$/.test(e.key)) {
-        return;
-      }
       const codeMatch = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
       const digit = /^[0-9]$/.test(e.key) ? e.key : codeMatch ? codeMatch[1] : null;
 
@@ -392,13 +406,12 @@ export function App() {
         e.preventDefault();
         submitPopupPinDigit(digit);
       } else if (e.key === 'Backspace') {
-        if (e.target === popupPinFieldRef.current) return;
         e.preventDefault();
-        setPopupPinInput((prev) => prev.slice(0, -1));
+        setPopupPinSynced(popupPinRef.current.slice(0, -1));
         setPopupPinError(null);
       } else if (e.key === 'Delete' || e.key.toLowerCase() === 'c') {
         e.preventDefault();
-        setPopupPinInput('');
+        setPopupPinSynced('');
         setPopupPinError(null);
       } else if (e.key === 'Escape') {
         safeInvoke('close_picker_popup').then(() => window.close());
@@ -410,7 +423,7 @@ export function App() {
       clearTimeout(t);
       window.removeEventListener('keydown', handlePopupKeyDown);
     };
-  }, [isPopup, popupUnlocked, popupAppId, apps, popupPinInput]);
+  }, [isPopup, popupUnlocked, popupAppId]);
 
   // Load from backend config if running inside native Tauri
   useEffect(() => {
@@ -603,8 +616,8 @@ export function App() {
     persistApps(nextApps);
   };
 
-  // Pin to taskbar (Generate Windows .lnk shortcut)
-  const handlePinShortcut = async (app: WebAppConfig, e: React.MouseEvent) => {
+  // Show shortcut file location in Explorer (ensures .lnk exists with custom icon)
+  const handleShowFileLocation = async (app: WebAppConfig, e: React.MouseEvent) => {
     e.stopPropagation();
     const iconIcoBase64 = await convertImageToIcoBase64(app.icon_path);
     let res = await safeInvoke<string>('create_app_shortcut', {
@@ -612,6 +625,7 @@ export function App() {
       appName: app.name,
       iconPath: app.icon_path || null,
       iconIcoBase64,
+      revealInExplorer: true,
     });
 
     if (!res) {
@@ -625,6 +639,7 @@ export function App() {
             url: app.base_url,
             iconPath: app.icon_path || null,
             iconIcoBase64,
+            revealInExplorer: true,
           }),
         });
         const data = await apiRes.json();
@@ -633,12 +648,12 @@ export function App() {
     }
 
     if (res) {
-      setPinNotice(`Shortcut created on Desktop: ${app.name}.lnk! Right-click -> 'Pin to taskbar'`);
+      setPinNotice(`Opened shortcut location: ${app.name}.lnk`);
     } else {
-      setPinNotice(`Could not create shortcut for ${app.name}.`);
+      setPinNotice(`Could not open shortcut location for ${app.name}.`);
     }
 
-    setTimeout(() => setPinNotice(null), 5000);
+    setTimeout(() => setPinNotice(null), 4000);
   };
 
   // Core launch execution logic
@@ -715,9 +730,9 @@ export function App() {
   ) => {
     if (e) e.stopPropagation();
 
-    if (app.pin_enabled && app.pin_code) {
+    if (app.pin_enabled && app.pin_code && !(isPopup && popupUnlocked)) {
       setUnlockingApp({ app, profile, browserChoice });
-      setPinInput('');
+      setUnlockPinSynced('');
       setPinError(null);
       return;
     }
@@ -742,49 +757,32 @@ export function App() {
     if (isPinRequired) {
       return (
         <div
-          onClick={() => popupPinFieldRef.current?.focus()}
-          className="account-picker-popup w-full h-screen bg-[#070B14]/98 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none justify-between relative"
+          ref={popupPinBoxRef}
+          tabIndex={0}
+          onClick={() => popupPinBoxRef.current?.focus()}
+          className="account-picker-popup w-full h-screen bg-[#070B14]/98 text-slate-100 flex flex-col p-4 rounded-xl border border-white/10 backdrop-blur-xl shadow-2xl select-none justify-between relative outline-none"
         >
-          {/* Auto-focused hidden numeric input so keyboard & numpad typing works immediately */}
-          <input
-            ref={popupPinFieldRef}
-            type="tel"
-            inputMode="numeric"
-            autoFocus
-            aria-label="Enter PIN"
-            value={popupPinInput}
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, '').slice(0, popupPinLen);
-              setPopupPinInput(digits);
-              setPopupPinError(null);
-              if (digits.length === popupPinLen) {
-                if (digits === targetApp.pin_code) {
-                  if (targetApp.launch_mode !== 'system_browser' && targetApp.profiles.length <= 1) {
-                    const primaryProfile = targetApp.profiles[0] || {
-                      id: 'default',
-                      label: `${targetApp.name} Primary Account`,
-                      color: '#10B981',
-                    };
-                    executeLaunch(targetApp, primaryProfile);
-                  } else {
-                    setPopupUnlocked(true);
-                  }
-                } else {
-                  setPopupPinError('Wrong PIN');
-                  setTimeout(() => setPopupPinInput(''), 500);
-                }
-              }
-            }}
-            className="absolute opacity-0 w-px h-px pointer-events-none"
-          />
           <div className="flex items-center justify-between pb-2 border-b border-white/10">
             <div className="flex items-center gap-2">
               <Lock className="w-3.5 h-3.5 text-amber-400" />
               <h2 className="text-xs font-semibold text-white">Security Check</h2>
             </div>
-            <span className="text-[10px] text-amber-400 font-mono font-semibold">
-              {targetApp?.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-amber-400 font-mono font-semibold">
+                {targetApp?.pin_type === '6_digit' ? '6-Digit' : '4-Digit'} PIN
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await safeInvoke('close_picker_popup');
+                  window.close();
+                }}
+                title="Close"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-col items-center space-y-3 py-2">
@@ -825,7 +823,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => {
-                  setPopupPinInput('');
+                  setPopupPinSynced('');
                   setPopupPinError(null);
                 }}
                 className="h-9 rounded-lg bg-white/[0.02] hover:bg-red-500/15 border border-white/10 text-[10px] text-slate-400 cursor-pointer"
@@ -841,7 +839,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setPopupPinInput((prev) => prev.slice(0, -1))}
+                onClick={() => setPopupPinSynced(popupPinRef.current.slice(0, -1))}
                 className="h-9 rounded-lg bg-white/[0.02] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-400 cursor-pointer flex items-center justify-center"
               >
                 <Delete className="w-3.5 h-3.5" />
@@ -1747,12 +1745,12 @@ export function App() {
                       <div className="flex items-center justify-between pt-3 border-t border-white/[0.08] gap-3">
                         <button
                           type="button"
-                          onClick={(e) => handlePinShortcut(app, e)}
+                          onClick={(e) => handleShowFileLocation(app, e)}
                           className="h-8 text-xs text-slate-300 hover:text-white flex items-center gap-1.5 transition-all cursor-pointer group/pin bg-white/5 hover:bg-white/10 px-3 rounded-lg border border-white/10 hover:border-blue-400/40 shadow-xs active:scale-95"
-                          title="Generate Windows .lnk shortcut on Desktop to pin to taskbar"
+                          title={`Open File Explorer at ${app.name}.lnk`}
                         >
-                          <Pin className="w-3.5 h-3.5 text-blue-400 group-hover/pin:scale-110 transition-transform" />
-                          <span className="text-[11px] font-medium">Pin to Taskbar</span>
+                          <FolderOpen className="w-3.5 h-3.5 text-blue-400 group-hover/pin:scale-110 transition-transform" />
+                          <span className="text-[11px] font-medium">Show File Location</span>
                         </button>
 
                         <div
@@ -1821,7 +1819,7 @@ export function App() {
                 type="button"
                 onClick={() => {
                   setUnlockingApp(null);
-                  setPinInput('');
+                  setUnlockPinSynced('');
                   setPinError(null);
                 }}
                 className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
