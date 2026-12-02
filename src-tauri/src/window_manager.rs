@@ -38,9 +38,45 @@ pub async fn launch_profile(
         .title(format!("{} — {}", app_name, profile_label))
         .data_directory(session_dir)
         .inner_size(1280.0, 800.0)
-        .maximized(true)
+        .visible(false)
         .build()
         .map_err(|e| format!("Failed to create window: {}", e))?;
+
+    // Apply custom app icon BEFORE showing the window so the Windows taskbar uses it immediately
+    let safe_id: String = app_id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect();
+    let ico_path = app_dir.join("icons").join(format!("{}.ico", safe_id));
+    if let Ok(ico_bytes) = fs::read(&ico_path) {
+        if ico_bytes.len() > 26 && &ico_bytes[22..26] == b"\x89PNG" {
+            if let Ok(icon_img) = tauri::image::Image::from_bytes(&ico_bytes[22..]) {
+                let _ = window.set_icon(icon_img);
+            }
+        }
+    }
+
+    let _ = window.show();
+    let _ = window.maximize();
+    let _ = window.set_focus();
+
+    let app_handle_on_close = app.clone();
+    window.on_window_event(move |event| {
+        if let WindowEvent::Destroyed = event {
+            let main_visible = app_handle_on_close
+                .get_webview_window("main")
+                .and_then(|w| w.is_visible().ok())
+                .unwrap_or(false);
+            let remaining_sessions = app_handle_on_close
+                .webview_windows()
+                .keys()
+                .filter(|k| k.starts_with("session_"))
+                .count();
+            if !main_visible && remaining_sessions == 0 {
+                app_handle_on_close.exit(0);
+            }
+        }
+    });
 
     #[cfg(target_os = "windows")]
     {
@@ -81,14 +117,6 @@ pub async fn open_picker_popup(app: AppHandle, app_id: String) -> Result<(), Str
         let _ = existing.close();
     }
 
-    let (spawn_x, spawn_y) = match app.cursor_position() {
-        Ok(pos) => (
-            (pos.x - 140.0).max(16.0),
-            (pos.y - 340.0).max(16.0),
-        ),
-        Err(_) => (400.0, 400.0),
-    };
-
     let route = format!("/popup?app={}", app_id);
 
     let popup_window = WebviewWindowBuilder::new(
@@ -97,8 +125,8 @@ pub async fn open_picker_popup(app: AppHandle, app_id: String) -> Result<(), Str
         WebviewUrl::App(route.into()),
     )
     .title("Select Account")
-    .inner_size(340.0, 440.0)
-    .position(spawn_x, spawn_y)
+    .inner_size(360.0, 460.0)
+    .center()
     .decorations(false)
     .always_on_top(true)
     .resizable(false)

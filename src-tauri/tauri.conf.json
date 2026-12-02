@@ -16,6 +16,7 @@
         "width": 1280,
         "height": 800,
         "maximized": true,
+        "visible": false,
         "resizable": true,
         "fullscreen": false
       }

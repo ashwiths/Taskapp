@@ -356,13 +356,14 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     }
   };
 
-  // Handler for selecting one of the discovered online / vector icons
+  // Handler for selecting one of the discovered online / vector icons (icon-only; never overwrites user's pasted URL)
   const handleSelectDiscoveredIcon = (item: DiscoveredIconResult | PresetAppItem) => {
     setSelectedPresetId(item.id);
 
-    const cleanName = item.name.replace(/\s*\((Classic|HD Web Icon|Official Vector|Direct Domain)\)\s*/gi, '').trim();
-    setAppName(cleanName || item.name);
-    setAppUrl(item.url);
+    if (!appName.trim()) {
+      const cleanName = item.name.replace(/\s*\((Classic|HD Web Icon|Official Vector|Direct Domain)\)\s*/gi, '').trim();
+      setAppName(cleanName || item.name);
+    }
 
     if (item.iconUrl) {
       setCustomIconPreview(item.iconUrl);
@@ -370,16 +371,6 @@ export const CreateAppScreen: React.FC<CreateAppScreenProps> = ({
     } else {
       setIsUsingCustomIcon(false);
       setCustomIconPreview(null);
-    }
-
-    if (item.defaultProfiles && item.defaultProfiles.length > 0) {
-      const newProfiles = item.defaultProfiles.map((p, idx) => ({
-        id: `prof_${Date.now()}_${idx + 1}`,
-        label: p.label,
-        color: p.color,
-      }));
-      setProfiles(newProfiles);
-      setSelectedDefaultProfId(newProfiles[0].id);
     }
   };
 

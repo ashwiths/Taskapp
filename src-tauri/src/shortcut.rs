@@ -102,19 +102,16 @@ pub fn create_app_shortcut(
 
     #[cfg(target_os = "windows")]
     {
-        // Try Shell.Application Pin to Taskbar verb if supported, then reveal in Explorer
+        // Use STA PowerShell so Shell.Application COM "Pin to taskbar" verb executes reliably
         let escaped_dir = desktop_dir.to_string_lossy().replace('\'', "''");
         let escaped_file = format!("{}.lnk", safe_name).replace('\'', "''");
+        let escaped_full = full_path.replace('\'', "''");
         let ps_script = format!(
-            "$s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); if ($f) {{ $v = $f.Verbs() | Where-Object {{ $_.Name -replace '&','' -match 'Pin to taskbar' }}; if ($v) {{ $v.DoIt() }} }}",
-            escaped_dir, escaped_file
+            "Start-Sleep -Milliseconds 300; $s = New-Object -ComObject Shell.Application; $f = $s.Namespace('{}').ParseName('{}'); $pinned = $false; if ($f) {{ $v = $f.Verbs() | Where-Object {{ ($_.Name -replace '&','') -match 'Pin to taskbar' }} | Select-Object -First 1; if ($v) {{ $v.DoIt(); Start-Sleep -Milliseconds 800; $pinned = $true }} }}; if (-not $pinned) {{ Start-Process explorer.exe '/select,{}' }}",
+            escaped_dir, escaped_file, escaped_full
         );
         let _ = Command::new("powershell")
-            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
-            .spawn();
-
-        let _ = Command::new("explorer")
-            .arg(format!("/select,{}", full_path))
+            .args(["-STA", "-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
             .spawn();
     }
 

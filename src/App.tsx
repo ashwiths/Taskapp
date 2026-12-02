@@ -188,6 +188,7 @@ export function App() {
   const [lastCreatedApp, setLastCreatedApp] = useState<NewAppPayload | null>(null);
   const [isPopup, setIsPopup] = useState(false);
   const [popupAppId, setPopupAppId] = useState<string | null>(null);
+  const [isConfigLoaded, setIsConfigLoaded] = useState(false);
   const [jumpToDashboard, setJumpToDashboard] = useState(false);
 
   // App Store List
@@ -347,6 +348,7 @@ export function App() {
         else if (s.ink_tendril_level === 'intense') inkParams.tendril = 1.8;
         else inkParams.tendril = 1.0;
       }
+      setIsConfigLoaded(true);
     });
 
     // Detect if this window is an account picker popup (/popup?app=xxx)
@@ -467,21 +469,39 @@ export function App() {
 
     const nextApps = [...apps, newConfig];
     persistApps(nextApps);
+    await safeInvoke('save_config', { store: { apps: nextApps.slice(0, MAX_APPS_LIMIT) } });
 
     // If user requested to pin to taskbar (or auto_pin_taskbar setting is enabled), generate .lnk shortcut with custom icon
     if (payload.pinToTaskbar || settings.auto_pin_taskbar) {
       const iconIcoBase64 = await convertImageToIcoBase64(newConfig.icon_path);
-      const res = await safeInvoke<string>('create_app_shortcut', {
+      let shortcutPath = await safeInvoke<string>('create_app_shortcut', {
         appId: newConfig.id,
         appName: newConfig.name,
         iconPath: newConfig.icon_path || null,
         iconIcoBase64,
       });
 
-      if (res) {
-        setPinNotice(`Created ${newConfig.name}.lnk with custom icon! Ready on Desktop & Start Menu`);
+      if (!shortcutPath) {
+        try {
+          const apiRes = await fetch('/api/create-app-shortcut', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              appId: newConfig.id,
+              appName: newConfig.name,
+              url: newConfig.base_url,
+              iconIcoBase64,
+            }),
+          });
+          const data = await apiRes.json();
+          if (data?.success && data?.path) shortcutPath = data.path;
+        } catch { }
+      }
+
+      if (shortcutPath) {
+        setPinNotice(`Created ${newConfig.name}.lnk with custom icon on Desktop & Start Menu!`);
       } else {
-        setPinNotice(`Assigned ${newConfig.name} as an app in your Windows taskbar!`);
+        setPinNotice(`Saved ${newConfig.name} to Studio Dashboard!`);
       }
       setTimeout(() => setPinNotice(null), 5000);
     } else {
@@ -505,17 +525,34 @@ export function App() {
   const handlePinShortcut = async (app: WebAppConfig, e: React.MouseEvent) => {
     e.stopPropagation();
     const iconIcoBase64 = await convertImageToIcoBase64(app.icon_path);
-    const res = await safeInvoke<string>('create_app_shortcut', {
+    let res = await safeInvoke<string>('create_app_shortcut', {
       appId: app.id,
       appName: app.name,
       iconPath: app.icon_path || null,
       iconIcoBase64,
     });
 
+    if (!res) {
+      try {
+        const apiRes = await fetch('/api/create-app-shortcut', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            appId: app.id,
+            appName: app.name,
+            url: app.base_url,
+            iconIcoBase64,
+          }),
+        });
+        const data = await apiRes.json();
+        if (data?.success && data?.path) res = data.path;
+      } catch { }
+    }
+
     if (res) {
       setPinNotice(`Shortcut created on Desktop: ${app.name}.lnk! Right-click -> 'Pin to taskbar'`);
     } else {
-      setPinNotice(`Shortcut generated for ${app.name}! (In desktop mode, places ${app.name}.lnk on Desktop)`);
+      setPinNotice(`Could not create shortcut for ${app.name}.`);
     }
 
     setTimeout(() => setPinNotice(null), 5000);
@@ -558,6 +595,10 @@ export function App() {
     if (res !== null) {
       setPinNotice(`Launched ${app.name} in Taskapp Standalone Browser (Persistent Login)!`);
       setTimeout(() => setPinNotice(null), 4000);
+      if (isPopup) {
+        await safeInvoke('close_picker_popup');
+        window.close();
+      }
       return;
     }
 
@@ -603,9 +644,34 @@ export function App() {
 
   // If launched as the compact frameless account picker popup (/popup?app=xxx)
   if (isPopup) {
-    const targetApp = apps.find((a) => a.id === popupAppId) || apps[0];
+    const matchedApp = popupAppId ? apps.find((a) => a.id === popupAppId) : undefined;
+    if (popupAppId && !matchedApp && !isConfigLoaded) {
+      return (
+        <div className="account-picker-popup w-full h-screen bg-[#070B14]/98 text-slate-100 flex items-center justify-center rounded-2xl border border-white/15 backdrop-blur-2xl shadow-2xl select-none">
+          <div className="w-6 h-6 rounded-full border-2 border-blue-400 border-t-transparent animate-spin" />
+        </div>
+      );
+    }
+    const targetApp = matchedApp || apps[0];
     const isPinRequired = targetApp?.pin_enabled && targetApp?.pin_code && !popupUnlocked;
     const popupPinLen = targetApp?.pin_type === '6_digit' ? 6 : 4;
+
+    const handlePopupPinSuccess = () => {
+      if (
+        targetApp &&
+        targetApp.launch_mode !== 'system_browser' &&
+        targetApp.profiles.length <= 1
+      ) {
+        const primaryProfile = targetApp.profiles[0] || {
+          id: 'default',
+          label: `${targetApp.name} Primary Account`,
+          color: '#10B981',
+        };
+        executeLaunch(targetApp, primaryProfile);
+      } else {
+        setPopupUnlocked(true);
+      }
+    };
 
     if (isPinRequired) {
       return (
@@ -656,7 +722,7 @@ export function App() {
                     setPopupPinError(null);
                     if (next.length === popupPinLen) {
                       if (next === targetApp.pin_code) {
-                        setPopupUnlocked(true);
+                        handlePopupPinSuccess();
                       } else {
                         setPopupPinError('Wrong PIN');
                         setTimeout(() => setPopupPinInput(''), 500);
@@ -684,7 +750,7 @@ export function App() {
                   setPopupPinError(null);
                   if (next.length === popupPinLen) {
                     if (next === targetApp.pin_code) {
-                      setPopupUnlocked(true);
+                      handlePopupPinSuccess();
                     } else {
                       setPopupPinError('Wrong PIN');
                       setTimeout(() => setPopupPinInput(''), 500);
@@ -749,7 +815,17 @@ export function App() {
         {/* Subtitle instructions */}
         <div className="py-2">
           <p className="text-[11px] text-slate-300 leading-snug">
-            Which account would you like to open in <span className="text-white font-medium">Chrome</span> or <span className="text-white font-medium">Edge</span>?
+            {targetApp?.launch_mode === 'system_browser' ? (
+              targetApp.browser_preference === 'chrome' ? (
+                <>Select an account to open in <span className="text-white font-medium">Google Chrome</span></>
+              ) : targetApp.browser_preference === 'edge' ? (
+                <>Select an account to open in <span className="text-white font-medium">Microsoft Edge</span></>
+              ) : (
+                <>Which account would you like to open in <span className="text-white font-medium">Chrome</span> or <span className="text-white font-medium">Edge</span>?</>
+              )
+            ) : (
+              <>Select an account to open in <span className="text-emerald-300 font-medium">Taskapp Standalone Browser</span></>
+            )}
           </p>
         </div>
 
@@ -763,7 +839,7 @@ export function App() {
               {/* Account Label and Index */}
               <div
                 onClick={(e) => handleLaunchProfile(targetApp, p, e)}
-                title="Click to launch in default browser"
+                title="Click to launch"
                 className="flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -780,15 +856,17 @@ export function App() {
                 </span>
               </div>
 
-              {/* Direct Browser Action Buttons: Chrome vs Edge */}
-              <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/5">
-                <button
-                  type="button"
-                  onClick={(e) => handleLaunchProfile(targetApp, p, e, 'chrome')}
-                  title={`Open ${p.label} in Google Chrome`}
-                  className="px-2 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/25 border border-blue-400/30 text-[11px] font-medium text-blue-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
-                >
-                  <ChromeIcon className="w-3.5 h-3.5 shrink-0" />
+              {targetApp.launch_mode === 'system_browser' &&
+              targetApp.browser_preference !== 'chrome' &&
+              targetApp.browser_preference !== 'edge' ? (
+                <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/5">
+                  <button
+                    type="button"
+                    onClick={(e) => handleLaunchProfile(targetApp, p, e, 'chrome')}
+                    title={`Open ${p.label} in Google Chrome`}
+                    className="px-2 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/25 border border-blue-400/30 text-[11px] font-medium text-blue-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                  >
+                    <ChromeIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>Chrome</span>
                 </button>
 
@@ -802,6 +880,20 @@ export function App() {
                   <span>Edge</span>
                 </button>
               </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={(e) => handleLaunchProfile(targetApp, p, e)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-[11px] font-medium text-emerald-200 hover:text-white flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {targetApp.launch_mode === 'system_browser'
+                      ? `Open in ${targetApp.browser_preference === 'edge' ? 'Microsoft Edge' : 'Google Chrome'}`
+                      : 'Open in Taskapp Browser'}
+                  </span>
+                </button>
+              )}
             </div>
           ))}
         </div>

@@ -241,6 +241,98 @@ function incognitoLauncherPlugin(): Plugin {
           res.end(JSON.stringify({ success: launched, url: targetUrl }))
         })
       })
+
+      // 3. Create Windows .lnk Desktop & Start Menu Shortcut (when running in browser mode)
+      server.middlewares.use('/api/create-app-shortcut', (req, res) => {
+        let body = ''
+        req.on('data', (chunk) => {
+          body += chunk
+        })
+        req.on('end', () => {
+          try {
+            const parsed = JSON.parse(body || '{}')
+            const appId: string = parsed.appId || 'app'
+            const appName: string = parsed.appName || 'Taskapp'
+            const appUrl: string = parsed.url || 'http://localhost:5174'
+            const iconIcoBase64: string | null = parsed.iconIcoBase64 || null
+
+            const safeName = appName.replace(/[\\/:*?"<>|]/g, '_')
+            const safeId = appId.replace(/[^a-zA-Z0-9_-]/g, '_')
+            const localAppData = process.env.LOCALAPPDATA || ''
+            const appData = process.env.APPDATA || ''
+            const userProfile = process.env.USERPROFILE || ''
+
+            // Save custom .ico if provided
+            let icoPath = ''
+            if (iconIcoBase64 && localAppData) {
+              const iconsDir = `${localAppData}\\com.taskapp.studio\\icons`
+              fs.mkdirSync(iconsDir, { recursive: true })
+              icoPath = `${iconsDir}\\${safeId}.ico`
+              fs.writeFileSync(icoPath, Buffer.from(iconIcoBase64, 'base64'))
+            }
+
+            const desktopLnk = `${userProfile}\\Desktop\\${safeName}.lnk`
+            const startMenuDir = `${appData}\\Microsoft\\Windows\\Start Menu\\Programs\\Taskapp`
+            fs.mkdirSync(startMenuDir, { recursive: true })
+            const startMenuLnk = `${startMenuDir}\\${safeName}.lnk`
+
+            // Prefer installed Taskapp app.exe, else local release app.exe, else Edge app mode
+            const installedExe = `${localAppData}\\Taskapp\\app.exe`
+            const releaseExe = `${process.cwd()}\\src-tauri\\target\\release\\app.exe`
+            const edgeExe = fs.existsSync('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe')
+              ? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
+              : 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+
+            let targetPath = edgeExe
+            let targetArgs = `--app=${appUrl} --start-maximized`
+            if (fs.existsSync(installedExe)) {
+              targetPath = installedExe
+              targetArgs = `--app=${appId}`
+            } else if (fs.existsSync(releaseExe)) {
+              targetPath = releaseExe
+              targetArgs = `--app=${appId}`
+            }
+
+            if (!icoPath) {
+              icoPath = targetPath
+            }
+
+            const esc = (s: string) => s.replace(/'/g, "''")
+            const ps = `
+              $desk = [Environment]::GetFolderPath('Desktop')
+              $desktopLnk = Join-Path $desk '${esc(`${safeName}.lnk`)}'
+              $ws = New-Object -ComObject WScript.Shell
+              foreach ($p in @($desktopLnk, '${esc(startMenuLnk)}')) {
+                $sc = $ws.CreateShortcut($p)
+                $sc.TargetPath = '${esc(targetPath)}'
+                $sc.Arguments = '${esc(targetArgs)}'
+                $sc.IconLocation = '${esc(icoPath)},0'
+                $sc.Save()
+              }
+              Start-Sleep -Milliseconds 300
+              $sh = New-Object -ComObject Shell.Application
+              $f = $sh.Namespace($desk).ParseName('${esc(`${safeName}.lnk`)}')
+              $pinned = $false
+              if ($f) {
+                $v = $f.Verbs() | Where-Object { ($_.Name -replace '&','') -match 'Pin to taskbar' } | Select-Object -First 1
+                if ($v) { $v.DoIt(); Start-Sleep -Milliseconds 800; $pinned = $true }
+              }
+              if (-not $pinned) { Start-Process explorer.exe "/select,$desktopLnk" }
+            `
+            spawn('powershell', ['-STA', '-NoProfile', '-WindowStyle', 'Hidden', '-Command', ps], {
+              detached: true,
+              stdio: 'ignore',
+            }).unref()
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ success: true, path: desktopLnk }))
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ success: false, error: String(err) }))
+          }
+        })
+      })
     },
   }
 }

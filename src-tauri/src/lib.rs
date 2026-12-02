@@ -67,6 +67,10 @@ pub fn run() {
         tauri::async_runtime::spawn(async move {
           let _ = window_manager::handle_app_trigger(handle, app_id).await;
         });
+      } else if let Some(main_win) = app.get_webview_window("main") {
+        let _ = main_win.show();
+        let _ = main_win.maximize();
+        let _ = main_win.set_focus();
       }
 
       Ok(())
